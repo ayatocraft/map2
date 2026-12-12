@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ja">
 <head>
@@ -21,7 +22,6 @@ html,body{
 .leaflet-control-attribution{font-size:9px!important}
 button{font:inherit;border:0;cursor:pointer}
 input{font:inherit}
-
 .top,.routepanel,.bottomsheet{
  background:#fff;border-radius:18px;
  box-shadow:0 3px 18px #172b4d26;padding:14px
@@ -65,7 +65,6 @@ input{font:inherit}
  cursor:pointer;line-height:1.4
 }
 .result:active{background:var(--soft)}
-
 .routepanel{
  position:absolute;z-index:850;top:12px;left:12px;
  width:min(420px,calc(100% - 24px));display:none
@@ -103,7 +102,6 @@ input{font:inherit}
  cursor:pointer;font-size:13px
 }
 .routechoice b{font-size:15px}
-
 .fabstack{
  position:absolute;z-index:700;right:13px;bottom:24px;
  display:flex;flex-direction:column;gap:10px
@@ -156,7 +154,10 @@ input{font:inherit}
 }
 .navsettings{display:flex;gap:6px;margin-top:8px}
 .navsettings button{font-size:11px;padding:7px 9px;border-radius:8px;background:#ffffff22;color:white}
-
+.user-arrow{
+ background:transparent!important;
+ border:0!important;
+}
 @media(max-width:600px){
  .top{top:8px;left:8px;width:calc(100% - 16px);padding:12px;border-radius:16px}
  .routepanel{top:8px;left:8px;width:calc(100% - 16px)}
@@ -203,13 +204,11 @@ input{font:inherit}
    <input id="destination" placeholder="目的地を入力">
   </div>
  </div>
-
  <div class="modebar">
   <button class="active" data-mode="driving">🚗 車</button>
   <button data-mode="foot">🚶 徒歩</button>
   <button data-mode="cycling">🚲 自転車</button>
  </div>
-
  <label class="optionrow">
   <input type="checkbox" id="avoidTolls">
   <span>
@@ -217,7 +216,6 @@ input{font:inherit}
    <div class="optiondesc">経路サーバーが対応している場合に適用されます。</div>
   </span>
  </label>
-
  <div class="routebuttons">
   <button class="soft" id="useCurrent">現在地から</button>
   <button class="primary" id="buildRoute">ルート検索</button>
@@ -292,6 +290,10 @@ var rerouting=false;
 var routeDestination=null;
 var routeRequestId=0;
 var avoidTolls=false;
+
+var arrivalCount=0;
+var arrivalAnnounced=false;
+var navigationStarting=false;
 
 var routeServers={
  driving:'https://routing.openstreetmap.de/routed-car/route/v1/driving/',
@@ -419,12 +421,12 @@ function locate(){
      '現在地を取得できませんでした'
     ));
    },
-   {enableHighAccuracy:true,timeout:15000,maximumAge:5000}
+   {enableHighAccuracy:true,timeout:15000,maximumAge:3000}
   );
  });
 }
 
-/* 現在地マーカー：下側がくぼんだ三角形 */
+/* 現在地マーカー */
 
 function createArrowIcon(heading){
  var svg=
@@ -444,20 +446,21 @@ function createArrowIcon(heading){
 function setUser(p,heading){
  currentPos=p;
 
- if(typeof heading==='number'&&isFinite(heading)){
+ if(typeof heading==='number'&&isFinite(heading)&&heading>=0){
   currentHeading=heading;
  }
 
- if(userPin)map.removeLayer(userPin);
-
- userPin=L.marker(p,{
-  icon:createArrowIcon(currentHeading),
-  interactive:true,
-  zIndexOffset:1000
- }).addTo(map).bindPopup('現在地');
+ if(userPin){
+  userPin.setLatLng(p);
+  userPin.setIcon(createArrowIcon(currentHeading));
+ }else{
+  userPin=L.marker(p,{
+   icon:createArrowIcon(currentHeading),
+   interactive:true,
+   zIndexOffset:1000
+  }).addTo(map).bindPopup('現在地');
+ }
 }
-
-/* 距離・方位計算 */
 
 function bearing(a,b){
  var rad=Math.PI/180;
@@ -487,8 +490,6 @@ function projectOnSegment(p,a,b){
  return {point:snapped,distance:distance,t:t};
 }
 
-/* ルート上の最寄り地点を取得 */
-
 function nearestRoutePoint(p){
  var best={distance:Infinity,point:p,index:0,t:0};
 
@@ -508,27 +509,17 @@ function nearestRoutePoint(p){
  return best;
 }
 
-/* GPSの位置を道路ルートに近づける */
-
 function correctPosition(raw,accuracy){
- if(!navigating||routeCoords.length<2){
-  return raw;
- }
+ if(!navigating||routeCoords.length<2)return raw;
 
  var nearest=nearestRoutePoint(raw);
 
- /*
-  GPS精度が悪い場合や道路から大きく離れている場合は
-  無理に位置を補正しない。
- */
  if(accuracy<=70&&nearest.distance<=45){
   return nearest.point;
  }
 
  return raw;
 }
-
-/* 位置情報ボタン */
 
 $('myLocation').onclick=$('recenter').onclick=function(){
  locate().then(function(result){
@@ -549,7 +540,7 @@ $('useCurrent').onclick=function(){
  }).catch(function(e){msg(e.message)});
 };
 
-/* 音声案内文の作成 */
+/* 音声案内 */
 
 function maneuver(m){
  var t=m.type||'';
@@ -558,28 +549,20 @@ function maneuver(m){
  if(t==='arrive'){
   return {icon:'🏁',text:'目的地に到着します'};
  }
-
  if(t==='depart'){
   return {icon:'⬆️',text:'出発します'};
  }
-
  if(t==='roundabout'||t==='rotary'){
   return {icon:'🔄',text:'ロータリーを進みます'};
  }
-
  if(t==='uturn'){
   return {icon:'↩️',text:'Uターンします'};
  }
 
  var icons={
-  left:'⬅️',
-  slight_left:'↖️',
-  sharp_left:'↙️',
-  right:'➡️',
-  slight_right:'↗️',
-  sharp_right:'↘️',
-  straight:'⬆️',
-  uturn:'↩️'
+  left:'⬅️',slight_left:'↖️',sharp_left:'↙️',
+  right:'➡️',slight_right:'↗️',sharp_right:'↘️',
+  straight:'⬆️',uturn:'↩️'
  };
 
  var verbs={
@@ -600,37 +583,20 @@ function maneuver(m){
  };
 }
 
-/* 道路名・交差点・IC情報 */
-
 function getRoadInfo(step){
  var parts=[];
 
- if(step.ref){
-  parts.push('道路番号 '+step.ref);
- }
-
- if(step.name){
-  parts.push(step.name);
- }
-
- if(step.destinations){
-  parts.push('方面 '+step.destinations);
- }
-
- if(step.exits){
-  parts.push('出口 '+step.exits);
- }
-
- if(step.rotary_name){
-  parts.push(step.rotary_name);
- }
+ if(step.ref)parts.push('道路番号 '+step.ref);
+ if(step.name)parts.push(step.name);
+ if(step.destinations)parts.push('方面 '+step.destinations);
+ if(step.exits)parts.push('出口 '+step.exits);
+ if(step.rotary_name)parts.push(step.rotary_name);
 
  if(step.intersections&&step.intersections.length){
   var intersection=step.intersections[0];
 
   if(intersection&&intersection.classes){
    var c=intersection.classes;
-
    if(c.indexOf('motorway_junction')>=0){
     parts.push('高速道路の分岐');
    }
@@ -646,51 +612,24 @@ function buildInstruction(s){
  var road=getRoadInfo(s);
  var text=result.text;
 
- if(m.type==='exit roundabout'){
-  text='ロータリーを出ます';
- }
+ if(m.type==='on ramp')text='ランプに入ります';
+ if(m.type==='off ramp')text='ランプを降ります';
+ if(m.type==='fork')text='分岐です。'+text;
+ if(m.type==='merge')text='合流します';
+ if(m.type==='new name')text='道路が変わります';
+ if(m.type==='end of road')text='突き当たりを'+text;
+ if(m.type==='notification')text='案内に従って進みます';
 
- if(m.type==='on ramp'){
-  text='ランプに入ります';
- }
-
- if(m.type==='off ramp'){
-  text='ランプを降ります';
- }
-
- if(m.type==='fork'){
-  text='分岐です。'+text;
- }
-
- if(m.type==='merge'){
-  text='合流します';
- }
-
- if(m.type==='new name'){
-  text='道路が変わります';
- }
-
- if(m.type==='end of road'){
-  text='突き当たりを'+text;
- }
-
- if(m.type==='notification'){
-  text='案内に従って進みます';
- }
-
- if(m.type==='arrive'){
-  text='目的地に到着します';
- }
+ if(m.type==='arrive')text='目的地に到着します';
 
  if(m.type==='roundabout'||m.type==='rotary'){
-  var exitNumber=m.exit;
-  if(exitNumber){
-   text='ロータリーを'+exitNumber+'番目の出口から出ます';
+  if(s.exits){
+   text='ロータリーを'+s.exits+'番目の出口から出ます';
   }
  }
 
  if(s.destinations&&text.indexOf('方面')<0){
-  text+='。'+s.destinations方面;
+  text+='。'+s.destinations+'方面';
  }
 
  return {
@@ -700,10 +639,6 @@ function buildInstruction(s){
  };
 }
 
-/*
- * 高速道路・有料道路を避ける設定。
- * OSRM互換サーバー側のexclude対応が必要。
- */
 function makeRouteUrl(a,b){
  var base=routeServers[mode];
 
@@ -722,17 +657,15 @@ function routeRequest(a,b,reroute){
  var requestId=++routeRequestId;
  var url=makeRouteUrl(a,b);
 
- if(reroute){
-  msg('ルートを再検索しています…');
- }else{
-  msg('ルートを検索しています…');
- }
+ msg(reroute?'ルートを再検索しています…':'ルートを検索しています…');
 
  return fetch(url).then(function(r){
   if(!r.ok)throw Error('経路サーバーに接続できません');
   return r.json();
  }).then(function(data){
-  if(requestId!==routeRequestId)return;
+  if(requestId!==routeRequestId){
+   throw Error('ルート検索が更新されました');
+  }
 
   if(data.code!=='Ok'||!data.routes||!data.routes.length){
    throw Error(
@@ -753,20 +686,24 @@ function routeRequest(a,b,reroute){
    $('stepsSheet').classList.add('show');
    $('homePanel').style.display='none';
   }else{
-   stepIndex=0;
+   stepIndex=getFirstActionStep();
    lastSpoken=-1;
    offRouteCount=0;
+   arrivalCount=0;
+   arrivalAnnounced=false;
    rerouting=false;
+
    status('新しいルートに切り替えました');
-   speakStep(0);
+
+   if(navigating)speakStep(stepIndex);
   }
 
   msg('ルートが見つかりました');
+  return true;
+
  }).catch(function(e){
-  if(requestId===routeRequestId){
-   rerouting=false;
-   throw e;
-  }
+  if(requestId===routeRequestId)rerouting=false;
+  throw e;
  });
 }
 
@@ -825,6 +762,7 @@ function drawRoute(index){
     name:s.name||'',
     ref:s.ref||'',
     destinations:s.destinations||'',
+    type:s.maneuver&&s.maneuver.type||'',
     instruction:info.text,
     icon:info.icon,
     road:info.road,
@@ -835,6 +773,19 @@ function drawRoute(index){
  });
 
  renderSteps();
+}
+
+/*
+ * 最初の出発案内をスキップする。
+ * depart以外の最初の案内を返す。
+ */
+function getFirstActionStep(){
+ for(var i=0;i<steps.length;i++){
+  if(steps[i].type!=='depart'){
+   return i;
+  }
+ }
+ return Math.max(0,steps.length-1);
 }
 
 function renderChoices(){
@@ -917,38 +868,20 @@ $('buildRoute').onclick=function(){
  }).catch(function(e){msg(e.message)});
 };
 
-/* 最寄りの案内地点 */
-
-function nearestStep(p){
- var best=Infinity;
- var idx=stepIndex;
-
- for(var i=stepIndex;i<steps.length;i++){
-  if(!steps[i].location)continue;
-
-  var d=map.distance(p,steps[i].location);
-
-  if(d<best){
-   best=d;
-   idx=i;
-  }
- }
-
- return {index:idx,distance:best};
-}
-
-/* 次の案内までの距離 */
+/* 次の案内地点までの距離 */
 
 function distanceToStep(p,index){
  if(!steps[index]||!steps[index].location)return Infinity;
  return map.distance(p,steps[index].location);
 }
 
-/* 進行方向の推定 */
+/* 進行方向 */
 
 function updateHeading(raw,coords){
- if(coords&&typeof coords.heading==='number'&&isFinite(coords.heading)){
+ if(coords&&typeof coords.heading==='number'&&
+    isFinite(coords.heading)&&coords.heading>=0){
   currentHeading=coords.heading;
+  lastRawPosition=raw;
   return;
  }
 
@@ -978,7 +911,7 @@ function requestReroute(p){
  });
 }
 
-/* ナビゲーション更新 */
+/* 案内更新 */
 
 function updateNavigation(raw,accuracy,coords){
  if(!navigating||!steps.length)return;
@@ -990,44 +923,40 @@ function updateNavigation(raw,accuracy,coords){
 
  setUser(corrected,currentHeading);
 
- /*
-  * GPSの精度が悪い場合は逸脱判定を行わない。
-  */
+ /* ルート逸脱判定 */
  if(accuracy<=45&&nearest.distance>55){
   offRouteCount++;
  }else{
   offRouteCount=Math.max(0,offRouteCount-1);
  }
 
- /*
-  * 3回連続でルートから離れていたら再検索。
-  */
  if(offRouteCount>=3){
   offRouteCount=0;
   requestReroute(raw);
  }
 
- var near=nearestStep(corrected);
-
  /*
-  * 次の案内地点を通過したときに案内を進める。
+  * 現在の案内地点を順番に確認。
+  * 未来の案内地点へ一気に飛ばさない。
   */
- if(near.distance<35&&near.index>stepIndex){
-  stepIndex=near.index;
-  renderSteps();
-  speakStep(stepIndex);
+ var currentStep=steps[stepIndex];
+
+ if(currentStep&&currentStep.location){
+  var currentDistance=distanceToStep(corrected,stepIndex);
+
+  if(currentDistance<30&&stepIndex<steps.length-1){
+   stepIndex++;
+   renderSteps();
+   speakStep(stepIndex);
+  }
  }
 
  var s=steps[stepIndex]||steps[steps.length-1];
-
  var remainingDistance=distanceToStep(corrected,stepIndex);
 
  $('turnIcon').textContent=s.icon;
  $('turnText').textContent=s.instruction;
-
- $('turnDistance').textContent=
-  '次の案内まで '+dist(remainingDistance);
-
+ $('turnDistance').textContent='次の案内まで '+dist(remainingDistance);
  $('navRoad').textContent=s.road||'';
 
  var remaining=0;
@@ -1039,26 +968,43 @@ function updateNavigation(raw,accuracy,coords){
  $('navRemaining').textContent=
   '残り '+dist(remaining)+' · '+(stepIndex+1)+'/'+steps.length;
 
- /*
-  * 交差点案内を少し手前で行う。
-  * 500m以内で予告、150m以内で再案内。
-  */
  if(remainingDistance<=500&&remainingDistance>150){
   speakPreview(stepIndex);
  }
 
- if(remainingDistance<=150){
+ if(remainingDistance<=150&&remainingDistance>30){
   speakStep(stepIndex);
  }
 
- if(stepIndex>=steps.length-1&&remainingDistance<30){
+ /*
+  * 到着判定は補正前のGPS位置で行う。
+  * 最終案内地点まで進んでいることも確認する。
+  */
+ var destinationDistance=routeDestination?
+  map.distance(raw,routeDestination):Infinity;
+
+ if(
+  stepIndex>=steps.length-1&&
+  destinationDistance<=30&&
+  accuracy<=50
+ ){
+  arrivalCount++;
+ }else{
+  arrivalCount=0;
+ }
+
+ if(arrivalCount>=3&&!arrivalAnnounced){
+  arrivalAnnounced=true;
   status('目的地に到着しました');
   speakArrival();
-  stopNavigation();
+
+  setTimeout(function(){
+   if(navigating)stopNavigation();
+  },2500);
  }
 }
 
-/* 予告音声 */
+/* 音声予告 */
 
 var previewSpoken={};
 
@@ -1094,8 +1040,9 @@ function speakStep(i){
  lastSpoken=i;
 
  var s=steps[i];
- var text=s.instruction;
+ if(!s)return;
 
+ var text=s.instruction;
  if(s.road)text+='。'+s.road;
 
  speakText(text);
@@ -1106,29 +1053,64 @@ function speakArrival(){
  speakText('目的地に到着しました');
 }
 
-/* ナビ開始 */
-
+/*
+ * ナビ開始
+ *
+ * 重要：
+ * 保存済みの出発地点は使わない。
+ * 開始ボタンを押した時点のGPS現在地から再計算する。
+ */
 $('startNav').onclick=function(){
- if(!routes.length)return;
+ if(!routes.length||navigationStarting)return;
+
+ navigationStarting=true;
 
  locate().then(function(result){
   var p=result.point;
 
-  setUser(p,result.heading);
+  /*
+   * 目的地は保持し、出発地点だけ現在地に更新。
+   */
+  var destination=routeDestination;
 
+  if(!destination){
+   throw Error('目的地を取得できません');
+  }
+
+  status('現在地からルートを再計算しています…');
+
+  return routeRequest(p,destination,false).then(function(){
+   return result;
+  });
+
+ }).then(function(result){
+  var p=result.point;
+
+  navigationStarting=false;
   navigating=true;
-  stepIndex=0;
+
+  /*
+   * 出発案内を強制スキップ。
+   */
+  stepIndex=getFirstActionStep();
+
   lastSpoken=-1;
   offRouteCount=0;
+  arrivalCount=0;
+  arrivalAnnounced=false;
   previewSpoken={};
+  lastRawPosition=p;
+
+  setUser(p,result.heading);
 
   $('navCard').classList.add('show');
   $('stepsSheet').classList.remove('show');
   $('routePanel').classList.remove('show');
+  $('homePanel').style.display='none';
 
   map.setView(p,17);
-
-  speakStep(0);
+  renderSteps();
+  speakStep(stepIndex);
 
   if(watchId!==null){
    navigator.geolocation.clearWatch(watchId);
@@ -1136,6 +1118,8 @@ $('startNav').onclick=function(){
 
   watchId=navigator.geolocation.watchPosition(
    function(pos){
+    if(!navigating)return;
+
     var raw=[
      pos.coords.latitude,
      pos.coords.longitude
@@ -1160,13 +1144,20 @@ $('startNav').onclick=function(){
    }
   );
 
- }).catch(function(e){status(e.message)});
+  status('ナビゲーションを開始しました');
+
+ }).catch(function(e){
+  navigationStarting=false;
+  status(e.message);
+ });
 };
 
 /* ナビ終了 */
 
 function stopNavigation(){
  navigating=false;
+ navigationStarting=false;
+ arrivalCount=0;
 
  if(watchId!==null){
   navigator.geolocation.clearWatch(watchId);
