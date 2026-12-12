@@ -424,21 +424,41 @@ function followCurrentPosition(p,animate){
  map.panBy(L.point(x,y),{animate:false,noMoveStart:true});
 }
 function followLoop(ts){
- followFrame=requestAnimationFrame(followLoop);
- if(!followMap||!currentPos||userInteracting||mapDragging)return;
- if(ts-lastFollowFrame<180)return;
- lastFollowFrame=ts;
- var point=map.latLngToContainerPoint(currentPos),target=getFollowTarget();
- if(!isFinite(point.x)||!isFinite(point.y))return;
- var dx=point.x-target.x,dy=point.y-target.y;
- var error=Math.sqrt(dx*dx+dy*dy);
- if(!isFinite(error)||error<14)return;
- var factor=error>180?.12:error>60?.16:.20;
- var x=Math.max(-14,Math.min(14,dx*factor));
- var y=Math.max(-14,Math.min(14,dy*factor));
- map.panBy(L.point(x,y),{animate:false,noMoveStart:true});
-}
+  followFrame=requestAnimationFrame(followLoop);
 
+  if(!followMap||!currentPos||userInteracting||mapDragging)return;
+  if(ts-lastFollowFrame<100)return;
+
+  lastFollowFrame=ts;
+
+  var point=map.latLngToContainerPoint(currentPos);
+  var target=getFollowTarget();
+
+  var dx=point.x-target.x;
+  var dy=point.y-target.y;
+  var error=Math.sqrt(dx*dx+dy*dy);
+
+  if(error<5)return;
+
+  // 離れているほど速く戻す
+  var factor=error>400?.65:
+             error>200?.55:
+             error>80?.42:
+             error>25?.30:.20;
+
+  // 移動量の上限を大幅に拡大
+  var max=error>300?180:
+          error>120?120:
+          error>40?65:30;
+
+  var x=Math.max(-max,Math.min(max,dx*factor));
+  var y=Math.max(-max,Math.min(max,dy*factor));
+
+  map.panBy(L.point(x,y),{
+    animate:false,
+    noMoveStart:true
+  });
+}
 /* GPS */
 function updateGPSPosition(pos){
  var raw=[pos.coords.latitude,pos.coords.longitude],accuracy=pos.coords.accuracy||999,coords=pos.coords,now=Date.now();
