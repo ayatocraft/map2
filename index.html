@@ -128,6 +128,8 @@ input{font:inherit}
 }
 .navmeta button{background:#ffffff22;color:#fff;padding:7px 10px;border-radius:9px}
 .navroad{font-size:11px;margin-top:8px;opacity:.9}
+.navsettings{display:flex;gap:6px;margin-top:8px}
+.navsettings button{font-size:11px;padding:7px 9px;border-radius:8px;background:#ffffff22;color:white}
 .bottomsheet{
  position:absolute;z-index:800;left:12px;bottom:12px;
  width:min(420px,calc(100% - 24px));max-height:42vh;
@@ -152,12 +154,7 @@ input{font:inherit}
  padding:8px 12px;border-radius:30px;font-size:11px;
  white-space:nowrap;display:none;max-width:90%;overflow:hidden
 }
-.navsettings{display:flex;gap:6px;margin-top:8px}
-.navsettings button{font-size:11px;padding:7px 9px;border-radius:8px;background:#ffffff22;color:white}
-.user-arrow{
- background:transparent!important;
- border:0!important;
-}
+.user-arrow{background:transparent!important;border:0!important}
 @media(max-width:600px){
  .top{top:8px;left:8px;width:calc(100% - 16px);padding:12px;border-radius:16px}
  .routepanel{top:8px;left:8px;width:calc(100% - 16px)}
@@ -260,7 +257,6 @@ input{font:inherit}
 <div class="statuspill" id="status"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
 <script>
 (function(){
 'use strict';
@@ -294,6 +290,7 @@ var avoidTolls=false;
 var arrivalCount=0;
 var arrivalAnnounced=false;
 var navigationStarting=false;
+var previewSpoken={};
 
 var routeServers={
  driving:'https://routing.openstreetmap.de/routed-car/route/v1/driving/',
@@ -319,6 +316,7 @@ function safe(s){
 }
 
 function dist(m){
+ if(!isFinite(m))return '--';
  return m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m';
 }
 
@@ -510,7 +508,7 @@ function nearestRoutePoint(p){
 }
 
 function correctPosition(raw,accuracy){
- if(!navigating||routeCoords.length<2)return raw;
+ if(!navigating||rerouting||routeCoords.length<2)return raw;
 
  var nearest=nearestRoutePoint(raw);
 
@@ -653,11 +651,21 @@ function makeRouteUrl(a,b){
  return url;
 }
 
+/*
+ * ルート検索
+ *
+ * reroute=true の場合は必ず現在地から再計算。
+ * 地図の表示範囲は維持し、古いルートを新ルートで置き換える。
+ */
 function routeRequest(a,b,reroute){
  var requestId=++routeRequestId;
  var url=makeRouteUrl(a,b);
 
- msg(reroute?'ルートを再検索しています…':'ルートを検索しています…');
+ if(reroute){
+  status('現在地から新しいルートを検索中…');
+ }else{
+  msg('ルートを検索しています…');
+ }
 
  return fetch(url).then(function(r){
   if(!r.ok)throw Error('経路サーバーに接続できません');
@@ -675,10 +683,14 @@ function routeRequest(a,b,reroute){
    );
   }
 
+  /*
+   * 新しい検索結果だけを採用する。
+   * 古いルートを残したまま案内を継続しない。
+   */
   routes=data.routes;
   activeRoute=0;
 
-  drawRoute(0);
+  drawRoute(0,reroute);
   renderChoices();
 
   if(!reroute){
@@ -686,28 +698,40 @@ function routeRequest(a,b,reroute){
    $('stepsSheet').classList.add('show');
    $('homePanel').style.display='none';
   }else{
+   /*
+    * 新ルートに切り替わった時点で案内状態を初期化。
+    */
    stepIndex=getFirstActionStep();
    lastSpoken=-1;
    offRouteCount=0;
    arrivalCount=0;
    arrivalAnnounced=false;
+   previewSpoken={};
    rerouting=false;
 
    status('新しいルートに切り替えました');
 
-   if(navigating)speakStep(stepIndex);
+   if(navigating){
+    renderSteps();
+    speakStep(stepIndex);
+   }
   }
 
   msg('ルートが見つかりました');
   return true;
 
  }).catch(function(e){
-  if(requestId===routeRequestId)rerouting=false;
+  if(requestId===routeRequestId){
+   rerouting=false;
+  }
   throw e;
  });
 }
 
-function drawRoute(index){
+/*
+ * preserveView=trueなら、リルート時に地図を動かさない。
+ */
+function drawRoute(index,preserveView){
  activeRoute=index;
  var r=routes[index];
 
@@ -738,7 +762,9 @@ function drawRoute(index){
 
  routeDestination=last;
 
- map.fitBounds(routeLine.getBounds(),{padding:[55,55]});
+ if(!preserveView){
+  map.fitBounds(routeLine.getBounds(),{padding:[55,55]});
+ }
 
  var mins=duration(r.duration);
  var km=dist(r.distance);
@@ -775,13 +801,10 @@ function drawRoute(index){
  renderSteps();
 }
 
-/*
- * 最初の出発案内をスキップする。
- * depart以外の最初の案内を返す。
- */
+/* 最初の出発案内をスキップ */
 function getFirstActionStep(){
  for(var i=0;i<steps.length;i++){
-  if(steps[i].type!=='depart'){
+  if(steps[i].type!=='depart'&&steps[i].type!=='arrive'){
    return i;
   }
  }
@@ -807,7 +830,7 @@ function renderChoices(){
   d.appendChild(left);
   d.appendChild(right);
 
-  d.onclick=function(){drawRoute(i)};
+  d.onclick=function(){drawRoute(i,false)};
 
   $('routeResults').appendChild(d);
  });
@@ -895,19 +918,35 @@ function updateHeading(raw,coords){
  lastRawPosition=raw;
 }
 
-/* 自動リルート */
-
+/*
+ * 自動リルート
+ *
+ * ・8秒の間隔で再検索を許可
+ * ・現在地から目的地まで新規検索
+ * ・再検索中は重複リクエストを出さない
+ */
 function requestReroute(p){
  if(rerouting||!routeDestination)return;
- if(Date.now()-lastReroute<20000)return;
+ if(Date.now()-lastReroute<8000)return;
 
  rerouting=true;
  lastReroute=Date.now();
 
- routeRequest(p,routeDestination,true).catch(function(e){
+ /*
+  * p は補正済み位置ではなく、GPSから得た生の現在地。
+  * 古いルートに吸着した座標を出発地点にしない。
+  */
+ var start=[p[0],p[1]];
+ var destination=[routeDestination[0],routeDestination[1]];
+
+ $('turnText').textContent='現在地から新しいルートを検索中';
+ $('turnDistance').textContent='ルートを再計算しています…';
+ $('navRoad').textContent='';
+
+ routeRequest(start,destination,true).catch(function(e){
   rerouting=false;
-  status('再検索に失敗しました。GPSを確認してください');
-  console.warn(e);
+  status('再検索に失敗しました。現在地を確認して再試行します');
+  console.warn('Reroute failed:',e);
  });
 }
 
@@ -919,25 +958,42 @@ function updateNavigation(raw,accuracy,coords){
  updateHeading(raw,coords);
 
  var nearest=nearestRoutePoint(raw);
- var corrected=correctPosition(raw,accuracy);
 
- setUser(corrected,currentHeading);
+ /*
+  * GPS精度が低い場合は逸脱と誤判定しない。
+  * 旧ルートから一定以上離れた状態が2回続けば再検索。
+  */
+ if(!rerouting){
+  var deviationLimit=Math.max(55,Math.min(85,accuracy*1.2));
 
- /* ルート逸脱判定 */
- if(accuracy<=45&&nearest.distance>55){
-  offRouteCount++;
- }else{
-  offRouteCount=Math.max(0,offRouteCount-1);
- }
+  if(accuracy<=50&&nearest.distance>deviationLimit){
+   offRouteCount++;
+  }else{
+   offRouteCount=Math.max(0,offRouteCount-1);
+  }
 
- if(offRouteCount>=3){
-  offRouteCount=0;
-  requestReroute(raw);
+  if(offRouteCount>=2){
+   offRouteCount=0;
+   requestReroute(raw);
+  }
  }
 
  /*
+  * リルート中は古いルートの案内を進めない。
+  * GPS追跡と現在地マーカーの更新は継続する。
+  */
+ if(rerouting){
+  setUser(raw,currentHeading);
+  $('turnText').textContent='新しいルートを検索中';
+  $('turnDistance').textContent='現在地から目的地まで再計算しています';
+  return;
+ }
+
+ var corrected=correctPosition(raw,accuracy);
+ setUser(corrected,currentHeading);
+
+ /*
   * 現在の案内地点を順番に確認。
-  * 未来の案内地点へ一気に飛ばさない。
   */
  var currentStep=steps[stepIndex];
 
@@ -977,8 +1033,7 @@ function updateNavigation(raw,accuracy,coords){
  }
 
  /*
-  * 到着判定は補正前のGPS位置で行う。
-  * 最終案内地点まで進んでいることも確認する。
+  * 到着判定
   */
  var destinationDistance=routeDestination?
   map.distance(raw,routeDestination):Infinity;
@@ -1005,8 +1060,6 @@ function updateNavigation(raw,accuracy,coords){
 }
 
 /* 音声予告 */
-
-var previewSpoken={};
 
 function speakPreview(i){
  if(!voiceOn||!window.speechSynthesis)return;
@@ -1055,10 +1108,7 @@ function speakArrival(){
 
 /*
  * ナビ開始
- *
- * 重要：
- * 保存済みの出発地点は使わない。
- * 開始ボタンを押した時点のGPS現在地から再計算する。
+ * 開始時点のGPS位置から目的地まで再計算する。
  */
 $('startNav').onclick=function(){
  if(!routes.length||navigationStarting)return;
@@ -1067,10 +1117,6 @@ $('startNav').onclick=function(){
 
  locate().then(function(result){
   var p=result.point;
-
-  /*
-   * 目的地は保持し、出発地点だけ現在地に更新。
-   */
   var destination=routeDestination;
 
   if(!destination){
@@ -1088,10 +1134,8 @@ $('startNav').onclick=function(){
 
   navigationStarting=false;
   navigating=true;
+  rerouting=false;
 
-  /*
-   * 出発案内を強制スキップ。
-   */
   stepIndex=getFirstActionStep();
 
   lastSpoken=-1;
@@ -1130,8 +1174,8 @@ $('startNav').onclick=function(){
     updateNavigation(raw,accuracy,pos.coords);
 
     if(navigating){
-     var snapped=correctPosition(raw,accuracy);
-     map.panTo(snapped,{animate:true,duration:.4});
+     var displayPosition=correctPosition(raw,accuracy);
+     map.panTo(displayPosition,{animate:true,duration:.4});
     }
    },
    function(){
@@ -1157,7 +1201,12 @@ $('startNav').onclick=function(){
 function stopNavigation(){
  navigating=false;
  navigationStarting=false;
+ rerouting=false;
+ offRouteCount=0;
  arrivalCount=0;
+
+ /* 実行中の古いルート検索結果を無効化 */
+ routeRequestId++;
 
  if(watchId!==null){
   navigator.geolocation.clearWatch(watchId);
