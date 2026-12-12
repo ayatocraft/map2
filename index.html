@@ -7,195 +7,1204 @@
 <title>Nexis Maps</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--blue:#1769e0;--ink:#202124;--muted:#687078;--line:#e7e9ed;--panel:#fff;--soft:#f4f7fb}
-*{box-sizing:border-box}html,body{height:100%;margin:0;font-family:Arial,"Yu Gothic UI",Meiryo,sans-serif;color:var(--ink);overflow:hidden}
+:root{
+ --blue:#1769e0;--ink:#202124;--muted:#687078;
+ --line:#e7e9ed;--panel:#fff;--soft:#f4f7fb;
+}
+*{box-sizing:border-box}
+html,body{
+ height:100%;margin:0;
+ font-family:Arial,"Yu Gothic UI",Meiryo,sans-serif;
+ color:var(--ink);overflow:hidden
+}
 #map{position:absolute;inset:0;background:#e9edf1}
 .leaflet-control-attribution{font-size:9px!important}
-.leaflet-routing-icon{display:none}
-.top{position:absolute;z-index:900;top:12px;left:12px;width:min(420px,calc(100% - 24px));background:#fff;border-radius:18px;box-shadow:0 3px 18px #172b4d26;padding:14px}
-.brandrow{display:flex;align-items:center;gap:9px;margin-bottom:12px}.brandmark{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#4285f4,#1558c0);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}.brand{font-size:17px;font-weight:750;letter-spacing:.1px}.sub{font-size:11px;color:#7b8188;margin-left:auto}
-.searchline{display:flex;gap:7px}.searchline input,.routefields input{width:100%;min-width:0;border:1px solid #dfe3e8;border-radius:11px;padding:12px 13px;font-size:14px;background:#fff;outline:none}.searchline input:focus,.routefields input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #1769e018}
-button{font:inherit;border:0;cursor:pointer}.primary{background:var(--blue);color:#fff;border-radius:11px;padding:0 16px;font-weight:650}.soft{background:#f0f3f7;color:#29313a;border-radius:11px;padding:10px 12px;font-weight:600}.iconbtn{width:44px;height:44px;border-radius:13px;background:#fff;box-shadow:0 2px 10px #0002;font-size:20px;color:#25313d}
-.quick{display:flex;gap:7px;margin-top:9px}.quick button{flex:1;font-size:12px}
-#searchResults{max-height:190px;overflow:auto}.result{font-size:12px;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer;line-height:1.4}.result:active{background:var(--soft)}
-.routepanel{position:absolute;z-index:850;top:12px;left:12px;width:min(420px,calc(100% - 24px));background:#fff;border-radius:18px;box-shadow:0 3px 18px #172b4d26;padding:14px;display:none}.routepanel.show{display:block}
-.panelhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.panelhead strong{font-size:16px}.close{background:#f1f3f5;border-radius:50%;width:32px;height:32px;font-size:18px}
-.routefields{display:grid;grid-template-columns:1fr;gap:7px}.fieldwrap{position:relative}.fieldwrap input{padding-left:37px}.fielddot{position:absolute;left:14px;top:14px;color:#4285f4;font-weight:bold}.fielddot.end{color:#e14b4b}
-.modebar{display:flex;gap:6px;margin:10px 0}.modebar button{flex:1;border-radius:10px;background:#f2f4f7;padding:9px 4px;font-size:12px;color:#424b55}.modebar button.active{background:#e6f0ff;color:#135fc7;font-weight:700}
-.routebuttons{display:flex;gap:7px}.routebuttons button{flex:1;padding:12px}
+button{font:inherit;border:0;cursor:pointer}
+input{font:inherit}
+
+.top,.routepanel,.bottomsheet{
+ background:#fff;border-radius:18px;
+ box-shadow:0 3px 18px #172b4d26;padding:14px
+}
+.top{
+ position:absolute;z-index:900;top:12px;left:12px;
+ width:min(420px,calc(100% - 24px))
+}
+.brandrow{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.brandmark{
+ width:34px;height:34px;border-radius:11px;
+ background:linear-gradient(145deg,#4285f4,#1558c0);
+ color:#fff;display:grid;place-items:center;
+ font-weight:800;font-size:18px
+}
+.brand{font-size:17px;font-weight:750}
+.sub{font-size:11px;color:#7b8188;margin-left:auto}
+.searchline{display:flex;gap:7px}
+.searchline input,.routefields input{
+ width:100%;min-width:0;border:1px solid #dfe3e8;
+ border-radius:11px;padding:12px 13px;
+ font-size:14px;background:#fff;outline:none
+}
+.searchline input:focus,.routefields input:focus{
+ border-color:var(--blue);box-shadow:0 0 0 3px #1769e018
+}
+.primary{
+ background:var(--blue);color:#fff;border-radius:11px;
+ padding:0 16px;font-weight:650
+}
+.soft{background:#f0f3f7;color:#29313a;border-radius:11px;padding:10px 12px;font-weight:600}
+.iconbtn{
+ width:44px;height:44px;border-radius:13px;background:#fff;
+ box-shadow:0 2px 10px #0002;font-size:20px;color:#25313d
+}
+.quick{display:flex;gap:7px;margin-top:9px}
+.quick button{flex:1;font-size:12px}
+#searchResults{max-height:190px;overflow:auto}
+.result{
+ font-size:12px;padding:10px 4px;border-top:1px solid var(--line);
+ cursor:pointer;line-height:1.4
+}
+.result:active{background:var(--soft)}
+
+.routepanel{
+ position:absolute;z-index:850;top:12px;left:12px;
+ width:min(420px,calc(100% - 24px));display:none
+}
+.routepanel.show{display:block}
+.panelhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.panelhead strong{font-size:16px}
+.close{background:#f1f3f5;border-radius:50%;width:32px;height:32px;font-size:18px}
+.routefields{display:grid;grid-template-columns:1fr;gap:7px}
+.fieldwrap{position:relative}
+.fieldwrap input{padding-left:37px}
+.fielddot{position:absolute;left:14px;top:14px;color:#4285f4;font-weight:bold}
+.fielddot.end{color:#e14b4b}
+.modebar{display:flex;gap:6px;margin:10px 0}
+.modebar button{
+ flex:1;border-radius:10px;background:#f2f4f7;
+ padding:10px 4px;font-size:12px;color:#424b55
+}
+.modebar button.active{background:#e6f0ff;color:#135fc7;font-weight:700}
+.routebuttons{display:flex;gap:7px}
+.routebuttons button{flex:1;padding:12px}
+.optionrow{
+ display:flex;align-items:center;gap:9px;
+ padding:11px 3px;margin-top:7px;
+ border-top:1px solid var(--line);
+ font-size:13px
+}
+.optionrow input{width:18px;height:18px;accent-color:var(--blue)}
+.optiondesc{font-size:10px;color:var(--muted);margin-top:3px}
 #routeMsg{font-size:11px;color:var(--muted);margin-top:8px;min-height:15px}
 #routeResults{max-height:190px;overflow:auto}
-.routechoice{padding:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:13px}.routechoice b{font-size:15px}
-.fabstack{position:absolute;z-index:700;right:13px;bottom:24px;display:flex;flex-direction:column;gap:10px}
-.fab{width:46px;height:46px;border-radius:15px;background:#fff;box-shadow:0 2px 12px #0002;font-size:20px;color:#26313b}
-.navcard{position:absolute;z-index:950;left:50%;transform:translateX(-50%);top:12px;width:min(470px,calc(100% - 24px));background:#1769e0;color:#fff;border-radius:18px;padding:15px 17px;box-shadow:0 5px 22px #0003;display:none}
-.navcard.show{display:block}.navtop{display:flex;align-items:center;gap:12px}.turnicon{font-size:36px;line-height:1;width:46px;text-align:center}.navinstruction{font-size:17px;font-weight:700;line-height:1.3}.navdistance{font-size:12px;opacity:.85;margin-top:4px}.navmeta{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid #ffffff45;font-size:12px}
+.routechoice{
+ padding:10px;border-top:1px solid var(--line);
+ display:flex;justify-content:space-between;align-items:center;
+ cursor:pointer;font-size:13px
+}
+.routechoice b{font-size:15px}
+
+.fabstack{
+ position:absolute;z-index:700;right:13px;bottom:24px;
+ display:flex;flex-direction:column;gap:10px
+}
+.fab{
+ width:46px;height:46px;border-radius:15px;background:#fff;
+ box-shadow:0 2px 12px #0002;font-size:20px;color:#26313b
+}
+.navcard{
+ position:absolute;z-index:950;left:50%;transform:translateX(-50%);
+ top:12px;width:min(470px,calc(100% - 24px));
+ background:#1769e0;color:#fff;border-radius:18px;
+ padding:15px 17px;box-shadow:0 5px 22px #0003;display:none
+}
+.navcard.show{display:block}
+.navtop{display:flex;align-items:center;gap:12px}
+.turnicon{font-size:36px;line-height:1;width:46px;text-align:center}
+.navinstruction{font-size:17px;font-weight:700;line-height:1.3}
+.navdistance{font-size:12px;opacity:.85;margin-top:4px}
+.navmeta{
+ display:flex;justify-content:space-between;align-items:center;
+ margin-top:12px;padding-top:10px;
+ border-top:1px solid #ffffff45;font-size:12px
+}
 .navmeta button{background:#ffffff22;color:#fff;padding:7px 10px;border-radius:9px}
-.bottomsheet{position:absolute;z-index:800;left:12px;bottom:12px;width:min(420px,calc(100% - 24px));max-height:42vh;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 3px 18px #172b4d26;padding:14px;display:none}.bottomsheet.show{display:block}
-.summary{display:flex;gap:18px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}.summary strong{font-size:21px}.summary small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
-.step{display:flex;gap:11px;padding:11px 2px;border-bottom:1px solid #f0f1f3;font-size:12px;line-height:1.45}.step .sym{width:27px;font-size:19px;text-align:center}.step.current{color:#145fca;font-weight:700}
-.statuspill{position:absolute;z-index:600;left:50%;transform:translateX(-50%);bottom:12px;background:#202124d9;color:#fff;padding:8px 12px;border-radius:30px;font-size:11px;white-space:nowrap;display:none}
-@media(max-width:600px){.top{top:8px;left:8px;width:calc(100% - 16px);padding:12px;border-radius:16px}.routepanel{top:8px;left:8px;width:calc(100% - 16px)}.navcard{top:8px}.bottomsheet{left:8px;bottom:8px;width:calc(100% - 16px);max-height:35vh}.fabstack{right:10px;bottom:calc(35vh + 22px)}.sub{display:none}}
+.navroad{font-size:11px;margin-top:8px;opacity:.9}
+.bottomsheet{
+ position:absolute;z-index:800;left:12px;bottom:12px;
+ width:min(420px,calc(100% - 24px));max-height:42vh;
+ overflow:auto;display:none
+}
+.bottomsheet.show{display:block}
+.summary{
+ display:flex;gap:18px;align-items:center;
+ padding-bottom:10px;border-bottom:1px solid var(--line)
+}
+.summary strong{font-size:21px}
+.summary small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.step{
+ display:flex;gap:11px;padding:11px 2px;
+ border-bottom:1px solid #f0f1f3;font-size:12px;line-height:1.45
+}
+.step .sym{width:27px;font-size:19px;text-align:center}
+.step.current{color:#145fca;font-weight:700}
+.statuspill{
+ position:absolute;z-index:600;left:50%;transform:translateX(-50%);
+ bottom:12px;background:#202124d9;color:#fff;
+ padding:8px 12px;border-radius:30px;font-size:11px;
+ white-space:nowrap;display:none;max-width:90%;overflow:hidden
+}
+.navsettings{display:flex;gap:6px;margin-top:8px}
+.navsettings button{font-size:11px;padding:7px 9px;border-radius:8px;background:#ffffff22;color:white}
+
+@media(max-width:600px){
+ .top{top:8px;left:8px;width:calc(100% - 16px);padding:12px;border-radius:16px}
+ .routepanel{top:8px;left:8px;width:calc(100% - 16px)}
+ .navcard{top:8px}
+ .bottomsheet{left:8px;bottom:8px;width:calc(100% - 16px);max-height:35vh}
+ .fabstack{right:10px;bottom:calc(35vh + 22px)}
+ .sub{display:none}
+}
 </style>
 </head>
 <body>
+
 <div id="map"></div>
 
 <section class="top" id="homePanel">
- <div class="brandrow"><div class="brandmark">N</div><div class="brand">Nexis Maps</div><span class="sub">OPEN MAP NAVIGATION</span></div>
- <div class="searchline"><input id="placeSearch" placeholder="場所・住所・施設名を検索" autocomplete="off"><button class="primary" id="searchBtn">検索</button></div>
+ <div class="brandrow">
+  <div class="brandmark">N</div>
+  <div class="brand">Nexis Maps</div>
+  <span class="sub">OPEN MAP NAVIGATION</span>
+ </div>
+ <div class="searchline">
+  <input id="placeSearch" placeholder="場所・住所・施設名を検索" autocomplete="off">
+  <button class="primary" id="searchBtn">検索</button>
+ </div>
  <div id="searchResults"></div>
- <div class="quick"><button class="soft" id="openRoute">↗ 経路を検索</button><button class="soft" id="myLocation">◎ 現在地</button></div>
+ <div class="quick">
+  <button class="soft" id="openRoute">↗ 経路を検索</button>
+  <button class="soft" id="myLocation">◎ 現在地</button>
+ </div>
 </section>
 
 <section class="routepanel" id="routePanel">
- <div class="panelhead"><strong>ルート検索</strong><button class="close" id="closeRoute">×</button></div>
- <div class="routefields">
-  <div class="fieldwrap"><span class="fielddot">●</span><input id="origin" placeholder="出発地（現在地も利用可能）"></div>
-  <div class="fieldwrap"><span class="fielddot end">●</span><input id="destination" placeholder="目的地を入力"></div>
+ <div class="panelhead">
+  <strong>ルート検索</strong>
+  <button class="close" id="closeRoute">×</button>
  </div>
- <div class="modebar"><button class="active" data-mode="driving">🚗 車</button><button data-mode="foot">🚶 徒歩</button><button data-mode="cycling">🚲 自転車</button></div>
- <div class="routebuttons"><button class="soft" id="useCurrent">現在地から</button><button class="primary" id="buildRoute">ルート検索</button></div>
+ <div class="routefields">
+  <div class="fieldwrap">
+   <span class="fielddot">●</span>
+   <input id="origin" placeholder="出発地（現在地も利用可能）">
+  </div>
+  <div class="fieldwrap">
+   <span class="fielddot end">●</span>
+   <input id="destination" placeholder="目的地を入力">
+  </div>
+ </div>
+
+ <div class="modebar">
+  <button class="active" data-mode="driving">🚗 車</button>
+  <button data-mode="foot">🚶 徒歩</button>
+  <button data-mode="cycling">🚲 自転車</button>
+ </div>
+
+ <label class="optionrow">
+  <input type="checkbox" id="avoidTolls">
+  <span>
+   <b>高速道路・有料道路を使わない</b>
+   <div class="optiondesc">経路サーバーが対応している場合に適用されます。</div>
+  </span>
+ </label>
+
+ <div class="routebuttons">
+  <button class="soft" id="useCurrent">現在地から</button>
+  <button class="primary" id="buildRoute">ルート検索</button>
+ </div>
  <div id="routeMsg">出発地と目的地を入力してください。</div>
  <div id="routeResults"></div>
 </section>
 
 <section class="navcard" id="navCard">
- <div class="navtop"><div class="turnicon" id="turnIcon">⬆</div><div><div class="navinstruction" id="turnText">ルートを準備しています</div><div class="navdistance" id="turnDistance"></div></div></div>
- <div class="navmeta"><span id="navRemaining">ナビゲーション準備中</span><span><button id="voiceToggle">🔊 音声 ON</button> <button id="stopNav">終了</button></span></div>
+ <div class="navtop">
+  <div class="turnicon" id="turnIcon">⬆</div>
+  <div>
+   <div class="navinstruction" id="turnText">ルートを準備しています</div>
+   <div class="navdistance" id="turnDistance"></div>
+  </div>
+ </div>
+ <div class="navroad" id="navRoad"></div>
+ <div class="navmeta">
+  <span id="navRemaining">ナビゲーション準備中</span>
+  <span>
+   <button id="voiceToggle">🔊 音声 ON</button>
+   <button id="stopNav">終了</button>
+  </span>
+ </div>
 </section>
 
 <section class="bottomsheet" id="stepsSheet">
- <div class="summary"><div><strong id="totalTime">--</strong><small>所要時間</small></div><div><strong id="totalDistance">--</strong><small>距離</small></div><div><strong id="arrival">--:--</strong><small>到着予定</small></div></div>
+ <div class="summary">
+  <div><strong id="totalTime">--</strong><small>所要時間</small></div>
+  <div><strong id="totalDistance">--</strong><small>距離</small></div>
+  <div><strong id="arrival">--:--</strong><small>到着予定</small></div>
+ </div>
  <div id="stepsList"></div>
  <button class="primary" id="startNav" style="width:100%;padding:13px;margin-top:10px">ナビを開始</button>
 </section>
 
-<div class="fabstack"><button class="fab" id="recenter" title="現在地へ">◎</button><button class="fab" id="zoomIn">＋</button><button class="fab" id="zoomOut">－</button></div>
+<div class="fabstack">
+ <button class="fab" id="recenter" title="現在地へ">◎</button>
+ <button class="fab" id="zoomIn">＋</button>
+ <button class="fab" id="zoomOut">－</button>
+</div>
 <div class="statuspill" id="status"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 <script>
 (function(){
 'use strict';
+
 var $=function(id){return document.getElementById(id)};
+
 var map=L.map('map',{zoomControl:false}).setView([33.3167,130.5083],11);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+ maxZoom:19,
+ attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
 L.control.zoom({position:'bottomright'}).addTo(map);
-var mode='driving',routes=[],activeRoute=0,routeLine=null,originPin=null,destPin=null,userPin=null;
-var currentPos=null,watchId=null,navigating=false,voiceOn=true,lastSpoken=-1,lastReroute=0,steps=[],stepIndex=0,routeCoords=[];
-var routeServers={driving:'https://routing.openstreetmap.de/routed-car/route/v1/driving/',foot:'https://routing.openstreetmap.de/routed-foot/route/v1/driving/',cycling:'https://routing.openstreetmap.de/routed-bike/route/v1/driving/'};
+
+var mode='driving';
+var routes=[],activeRoute=0;
+var routeLine=null,originPin=null,destPin=null,userPin=null;
+var currentPos=null,watchId=null;
+var navigating=false,voiceOn=true;
+var lastSpoken=-1,lastReroute=0;
+var steps=[],stepIndex=0,routeCoords=[];
+var offRouteCount=0;
+var lastRawPosition=null;
+var currentHeading=0;
+var rerouting=false;
+var routeDestination=null;
+var routeRequestId=0;
+var avoidTolls=false;
+
+var routeServers={
+ driving:'https://routing.openstreetmap.de/routed-car/route/v1/driving/',
+ foot:'https://routing.openstreetmap.de/routed-foot/route/v1/driving/',
+ cycling:'https://routing.openstreetmap.de/routed-bike/route/v1/driving/'
+};
+
 function msg(t){$('routeMsg').textContent=t}
-function status(t){$('status').textContent=t;$('status').style.display='block';clearTimeout(status.timer);status.timer=setTimeout(function(){$('status').style.display='none'},3500)}
-function safe(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function dist(m){return m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m'}
-function duration(s){var m=Math.round(s/60);if(m<60)return m+'分';return Math.floor(m/60)+'時間'+(m%60)+'分'}
-function geocode(q){
- if(/^[-\d.]+\s*,\s*[-\d.]+$/.test(q)){var a=q.split(',').map(Number);return Promise.resolve([{lat:a[0],lon:a[1],display_name:q}])}
- return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q='+encodeURIComponent(q),{headers:{'Accept-Language':'ja'}}).then(function(r){if(!r.ok)throw Error('場所検索に失敗しました');return r.json()});
+
+function status(t){
+ $('status').textContent=t;
+ $('status').style.display='block';
+ clearTimeout(status.timer);
+ status.timer=setTimeout(function(){
+  $('status').style.display='none';
+ },3500);
 }
+
+function safe(s){
+ return String(s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+ });
+}
+
+function dist(m){
+ return m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m';
+}
+
+function duration(s){
+ var m=Math.round(s/60);
+ if(m<60)return m+'分';
+ return Math.floor(m/60)+'時間'+(m%60)+'分';
+}
+
+function geocode(q){
+ if(/^[-\d.]+\s*,\s*[-\d.]+$/.test(q)){
+  var a=q.split(',').map(Number);
+  return Promise.resolve([{lat:a[0],lon:a[1],display_name:q}]);
+ }
+
+ return fetch(
+  'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q='+
+  encodeURIComponent(q),
+  {headers:{'Accept-Language':'ja'}}
+ ).then(function(r){
+  if(!r.ok)throw Error('場所検索に失敗しました');
+  return r.json();
+ });
+}
+
 function showSearch(){
- var q=$('placeSearch').value.trim();if(!q)return;
- $('searchResults').innerHTML='';status('場所を検索しています…');
+ var q=$('placeSearch').value.trim();
+ if(!q)return;
+
+ $('searchResults').innerHTML='';
+ status('場所を検索しています…');
+
  geocode(q).then(function(items){
-  if(!items.length){status('場所が見つかりませんでした');return}
-  items.forEach(function(it){var d=document.createElement('div');d.className='result';d.textContent=it.display_name;d.onclick=function(){var p=[+it.lat,+it.lon];map.setView(p,16);if(userPin){}L.marker(p).addTo(map).bindPopup(safe(it.display_name)).openPopup();$('searchResults').innerHTML='';$('homePanel').style.display='block'};$('searchResults').appendChild(d)});
+  if(!items.length){
+   status('場所が見つかりませんでした');
+   return;
+  }
+
+  items.forEach(function(it){
+   var d=document.createElement('div');
+   d.className='result';
+   d.textContent=it.display_name;
+
+   d.onclick=function(){
+    var p=[+it.lat,+it.lon];
+    map.setView(p,16);
+    L.marker(p).addTo(map)
+     .bindPopup(safe(it.display_name)).openPopup();
+    $('searchResults').innerHTML='';
+   };
+
+   $('searchResults').appendChild(d);
+  });
  }).catch(function(e){status(e.message)});
 }
-$('searchBtn').onclick=showSearch;$('placeSearch').onkeydown=function(e){if(e.key==='Enter')showSearch()};
-$('openRoute').onclick=function(){$('homePanel').style.display='none';$('routePanel').classList.add('show')};
-$('closeRoute').onclick=function(){$('routePanel').classList.remove('show');$('homePanel').style.display='block'};
-document.querySelectorAll('.modebar button').forEach(function(b){b.onclick=function(){mode=b.dataset.mode;document.querySelectorAll('.modebar button').forEach(function(x){x.classList.toggle('active',x===b)})}});
+
+$('searchBtn').onclick=showSearch;
+$('placeSearch').onkeydown=function(e){
+ if(e.key==='Enter')showSearch();
+};
+
+$('openRoute').onclick=function(){
+ $('homePanel').style.display='none';
+ $('routePanel').classList.add('show');
+};
+
+$('closeRoute').onclick=function(){
+ $('routePanel').classList.remove('show');
+ $('homePanel').style.display='block';
+};
+
+document.querySelectorAll('.modebar button').forEach(function(b){
+ b.onclick=function(){
+  mode=b.dataset.mode;
+  document.querySelectorAll('.modebar button').forEach(function(x){
+   x.classList.toggle('active',x===b);
+  });
+ };
+});
+
 function locate(){
  return new Promise(function(resolve,reject){
-  if(!navigator.geolocation){reject(Error('このブラウザでは位置情報を利用できません'));return}
-  navigator.geolocation.getCurrentPosition(function(p){currentPos=[p.coords.latitude,p.coords.longitude];resolve(currentPos)},function(e){reject(Error(e.code===1?'位置情報の利用が許可されていません':'現在地を取得できませんでした'))},{enableHighAccuracy:true,timeout:15000,maximumAge:5000});
+  if(!navigator.geolocation){
+   reject(Error('このブラウザでは位置情報を利用できません'));
+   return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+   function(p){
+    currentPos=[p.coords.latitude,p.coords.longitude];
+    resolve({
+     point:currentPos,
+     accuracy:p.coords.accuracy,
+     heading:p.coords.heading
+    });
+   },
+   function(e){
+    reject(Error(
+     e.code===1?'位置情報の利用が許可されていません':
+     '現在地を取得できませんでした'
+    ));
+   },
+   {enableHighAccuracy:true,timeout:15000,maximumAge:5000}
+  );
  });
 }
-function setUser(p){
- currentPos=p;if(userPin)map.removeLayer(userPin);
- userPin=L.circleMarker(p,{radius:8,color:'#fff',weight:3,fillColor:'#4285f4',fillOpacity:1}).addTo(map).bindPopup('現在地');
+
+/* 現在地マーカー：下側がくぼんだ三角形 */
+
+function createArrowIcon(heading){
+ var svg=
+ '<svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" viewBox="0 0 42 42">'+
+ '<g transform="rotate('+heading+' 21 21)">'+
+ '<path d="M21 3 L36 36 L21 29 L6 36 Z" fill="#1769e0" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>'+
+ '</g></svg>';
+
+ return L.divIcon({
+  className:'user-arrow',
+  html:svg,
+  iconSize:[42,42],
+  iconAnchor:[21,21]
+ });
 }
-$('myLocation').onclick=$('recenter').onclick=function(){locate().then(function(p){setUser(p);map.setView(p,16)}).catch(function(e){status(e.message)})};
-$('useCurrent').onclick=function(){msg('現在地を取得中…');locate().then(function(p){$('origin').value=p[0].toFixed(6)+','+p[1].toFixed(6);setUser(p);map.setView(p,15);msg('現在地を出発地に設定しました')}).catch(function(e){msg(e.message)})};
+
+function setUser(p,heading){
+ currentPos=p;
+
+ if(typeof heading==='number'&&isFinite(heading)){
+  currentHeading=heading;
+ }
+
+ if(userPin)map.removeLayer(userPin);
+
+ userPin=L.marker(p,{
+  icon:createArrowIcon(currentHeading),
+  interactive:true,
+  zIndexOffset:1000
+ }).addTo(map).bindPopup('現在地');
+}
+
+/* 距離・方位計算 */
+
+function bearing(a,b){
+ var rad=Math.PI/180;
+ var y=Math.sin((b[1]-a[1])*rad)*Math.cos(b[0]*rad);
+ var x=Math.cos(a[0]*rad)*Math.sin(b[0]*rad)-
+  Math.sin(a[0]*rad)*Math.cos(b[0]*rad)*Math.cos((b[1]-a[1])*rad);
+ return (Math.atan2(y,x)/rad+360)%360;
+}
+
+function projectOnSegment(p,a,b){
+ var latScale=111320;
+ var lonScale=111320*Math.cos(p[0]*Math.PI/180);
+
+ var px=p[1]*lonScale,py=p[0]*latScale;
+ var ax=a[1]*lonScale,ay=a[0]*latScale;
+ var bx=b[1]*lonScale,by=b[0]*latScale;
+
+ var dx=bx-ax,dy=by-ay;
+ var len=dx*dx+dy*dy;
+ var t=len?((px-ax)*dx+(py-ay)*dy)/len:0;
+ t=Math.max(0,Math.min(1,t));
+
+ var x=ax+t*dx,y=ay+t*dy;
+ var snapped=[y/latScale,x/lonScale];
+ var distance=map.distance(p,snapped);
+
+ return {point:snapped,distance:distance,t:t};
+}
+
+/* ルート上の最寄り地点を取得 */
+
+function nearestRoutePoint(p){
+ var best={distance:Infinity,point:p,index:0,t:0};
+
+ for(var i=0;i<routeCoords.length-1;i++){
+  var result=projectOnSegment(p,routeCoords[i],routeCoords[i+1]);
+
+  if(result.distance<best.distance){
+   best={
+    distance:result.distance,
+    point:result.point,
+    index:i,
+    t:result.t
+   };
+  }
+ }
+
+ return best;
+}
+
+/* GPSの位置を道路ルートに近づける */
+
+function correctPosition(raw,accuracy){
+ if(!navigating||routeCoords.length<2){
+  return raw;
+ }
+
+ var nearest=nearestRoutePoint(raw);
+
+ /*
+  GPS精度が悪い場合や道路から大きく離れている場合は
+  無理に位置を補正しない。
+ */
+ if(accuracy<=70&&nearest.distance<=45){
+  return nearest.point;
+ }
+
+ return raw;
+}
+
+/* 位置情報ボタン */
+
+$('myLocation').onclick=$('recenter').onclick=function(){
+ locate().then(function(result){
+  setUser(result.point,result.heading);
+  map.setView(result.point,16);
+ }).catch(function(e){status(e.message)});
+};
+
+$('useCurrent').onclick=function(){
+ msg('現在地を取得中…');
+
+ locate().then(function(result){
+  var p=result.point;
+  $('origin').value=p[0].toFixed(6)+','+p[1].toFixed(6);
+  setUser(p,result.heading);
+  map.setView(p,15);
+  msg('現在地を出発地に設定しました');
+ }).catch(function(e){msg(e.message)});
+};
+
+/* 音声案内文の作成 */
+
 function maneuver(m){
- var t=m.type||'',mod=m.modifier||'';
- if(t==='arrive')return {icon:'🏁',text:'目的地に到着します'};
- if(t==='depart')return {icon:'⬆️',text:'出発します'};
- if(t==='roundabout'||t==='rotary')return {icon:'🔄',text:'ロータリーを進みます'};
- if(t==='uturn')return {icon:'↩️',text:'Uターンします'};
- var mapx={left:'⬅️',slight_left:'↖️',sharp_left:'↙️',right:'➡️',slight_right:'↗️',sharp_right:'↘️',straight:'⬆️',uturn:'↩️'};
- var verb={left:'左折',slight_left:'左斜め方向',sharp_left:'左へ大きく曲がる',right:'右折',slight_right:'右斜め方向',sharp_right:'右へ大きく曲がる',straight:'直進'};
- return {icon:mapx[mod]||'⬆️',text:(verb[mod]||'進みます')+(m.name?'して'+m.name+'へ':'')};
+ var t=m.type||'';
+ var mod=m.modifier||'';
+
+ if(t==='arrive'){
+  return {icon:'🏁',text:'目的地に到着します'};
+ }
+
+ if(t==='depart'){
+  return {icon:'⬆️',text:'出発します'};
+ }
+
+ if(t==='roundabout'||t==='rotary'){
+  return {icon:'🔄',text:'ロータリーを進みます'};
+ }
+
+ if(t==='uturn'){
+  return {icon:'↩️',text:'Uターンします'};
+ }
+
+ var icons={
+  left:'⬅️',
+  slight_left:'↖️',
+  sharp_left:'↙️',
+  right:'➡️',
+  slight_right:'↗️',
+  sharp_right:'↘️',
+  straight:'⬆️',
+  uturn:'↩️'
+ };
+
+ var verbs={
+  left:'左折',
+  slight_left:'左斜め方向へ',
+  sharp_left:'左へ大きく曲がり',
+  right:'右折',
+  slight_right:'右斜め方向へ',
+  sharp_right:'右へ大きく曲がり',
+  straight:'直進',
+  uturn:'Uターン'
+ };
+
+ return {
+  icon:icons[mod]||'⬆️',
+  text:(verbs[mod]||'進みます')+
+   (m.name?'して'+m.name+'へ':'')
+ };
 }
-function routeRequest(a,b,reroute){
+
+/* 道路名・交差点・IC情報 */
+
+function getRoadInfo(step){
+ var parts=[];
+
+ if(step.ref){
+  parts.push('道路番号 '+step.ref);
+ }
+
+ if(step.name){
+  parts.push(step.name);
+ }
+
+ if(step.destinations){
+  parts.push('方面 '+step.destinations);
+ }
+
+ if(step.exits){
+  parts.push('出口 '+step.exits);
+ }
+
+ if(step.rotary_name){
+  parts.push(step.rotary_name);
+ }
+
+ if(step.intersections&&step.intersections.length){
+  var intersection=step.intersections[0];
+
+  if(intersection&&intersection.classes){
+   var c=intersection.classes;
+
+   if(c.indexOf('motorway_junction')>=0){
+    parts.push('高速道路の分岐');
+   }
+  }
+ }
+
+ return parts.join('・');
+}
+
+function buildInstruction(s){
+ var m=s.maneuver||{};
+ var result=maneuver(m);
+ var road=getRoadInfo(s);
+ var text=result.text;
+
+ if(m.type==='exit roundabout'){
+  text='ロータリーを出ます';
+ }
+
+ if(m.type==='on ramp'){
+  text='ランプに入ります';
+ }
+
+ if(m.type==='off ramp'){
+  text='ランプを降ります';
+ }
+
+ if(m.type==='fork'){
+  text='分岐です。'+text;
+ }
+
+ if(m.type==='merge'){
+  text='合流します';
+ }
+
+ if(m.type==='new name'){
+  text='道路が変わります';
+ }
+
+ if(m.type==='end of road'){
+  text='突き当たりを'+text;
+ }
+
+ if(m.type==='notification'){
+  text='案内に従って進みます';
+ }
+
+ if(m.type==='arrive'){
+  text='目的地に到着します';
+ }
+
+ if(m.type==='roundabout'||m.type==='rotary'){
+  var exitNumber=m.exit;
+  if(exitNumber){
+   text='ロータリーを'+exitNumber+'番目の出口から出ます';
+  }
+ }
+
+ if(s.destinations&&text.indexOf('方面')<0){
+  text+='。'+s.destinations方面;
+ }
+
+ return {
+  icon:result.icon,
+  text:text,
+  road:road
+ };
+}
+
+/*
+ * 高速道路・有料道路を避ける設定。
+ * OSRM互換サーバー側のexclude対応が必要。
+ */
+function makeRouteUrl(a,b){
  var base=routeServers[mode];
- var url=base+a[1]+','+a[0]+';'+b[1]+','+b[0]+'?overview=full&geometries=geojson&steps=true&alternatives=true';
- msg(reroute?'ルートを再検索しています…':'ルートを検索しています…');
- return fetch(url).then(function(r){if(!r.ok)throw Error('経路サーバーに接続できません');return r.json()}).then(function(data){
-  if(data.code!=='Ok'||!data.routes||!data.routes.length)throw Error('ルートが見つかりませんでした');
-  routes=data.routes;activeRoute=0;drawRoute(0);renderChoices();
-  if(!reroute){$('routePanel').classList.remove('show');$('stepsSheet').classList.add('show');$('homePanel').style.display='none'}
+
+ var url=base+
+  a[1]+','+a[0]+';'+b[1]+','+b[0]+
+  '?overview=full&geometries=geojson&steps=true&alternatives=true';
+
+ if(avoidTolls&&mode==='driving'){
+  url+='&exclude=motorway,toll';
+ }
+
+ return url;
+}
+
+function routeRequest(a,b,reroute){
+ var requestId=++routeRequestId;
+ var url=makeRouteUrl(a,b);
+
+ if(reroute){
+  msg('ルートを再検索しています…');
+ }else{
+  msg('ルートを検索しています…');
+ }
+
+ return fetch(url).then(function(r){
+  if(!r.ok)throw Error('経路サーバーに接続できません');
+  return r.json();
+ }).then(function(data){
+  if(requestId!==routeRequestId)return;
+
+  if(data.code!=='Ok'||!data.routes||!data.routes.length){
+   throw Error(
+    avoidTolls?
+    'ルートが見つかりません。回避設定を解除してお試しください。':
+    'ルートが見つかりませんでした'
+   );
+  }
+
+  routes=data.routes;
+  activeRoute=0;
+
+  drawRoute(0);
+  renderChoices();
+
+  if(!reroute){
+   $('routePanel').classList.remove('show');
+   $('stepsSheet').classList.add('show');
+   $('homePanel').style.display='none';
+  }else{
+   stepIndex=0;
+   lastSpoken=-1;
+   offRouteCount=0;
+   rerouting=false;
+   status('新しいルートに切り替えました');
+   speakStep(0);
+  }
+
   msg('ルートが見つかりました');
+ }).catch(function(e){
+  if(requestId===routeRequestId){
+   rerouting=false;
+   throw e;
+  }
  });
 }
+
 function drawRoute(index){
- activeRoute=index;var r=routes[index];if(routeLine)map.removeLayer(routeLine);
- routeLine=L.geoJSON(r.geometry,{style:{color:'#1769e0',weight:7,opacity:.9,lineCap:'round',lineJoin:'round'}}).addTo(map);
- routeCoords=r.geometry.coordinates.map(function(c){return [c[1],c[0]]});
- if(originPin)map.removeLayer(originPin);if(destPin)map.removeLayer(destPin);
- var first=routeCoords[0],last=routeCoords[routeCoords.length-1];
- originPin=L.marker(first).addTo(map).bindPopup('出発地');destPin=L.marker(last).addTo(map).bindPopup('目的地');
+ activeRoute=index;
+ var r=routes[index];
+
+ if(routeLine)map.removeLayer(routeLine);
+
+ routeLine=L.geoJSON(r.geometry,{
+  style:{
+   color:'#1769e0',
+   weight:7,
+   opacity:.9,
+   lineCap:'round',
+   lineJoin:'round'
+  }
+ }).addTo(map);
+
+ routeCoords=r.geometry.coordinates.map(function(c){
+  return [c[1],c[0]];
+ });
+
+ if(originPin)map.removeLayer(originPin);
+ if(destPin)map.removeLayer(destPin);
+
+ var first=routeCoords[0];
+ var last=routeCoords[routeCoords.length-1];
+
+ originPin=L.marker(first).addTo(map).bindPopup('出発地');
+ destPin=L.marker(last).addTo(map).bindPopup('目的地');
+
+ routeDestination=last;
+
  map.fitBounds(routeLine.getBounds(),{padding:[55,55]});
- var mins=duration(r.duration),km=dist(r.distance),eta=new Date(Date.now()+r.duration*1000);
- $('totalTime').textContent=mins;$('totalDistance').textContent=km;$('arrival').textContent=eta.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
- steps=[];r.legs.forEach(function(leg){leg.steps.forEach(function(s){var mv=maneuver(s.maneuver||{});steps.push({distance:s.distance,duration:s.duration,name:s.name||'',instruction:mv.text,icon:mv.icon,location:s.maneuver&&s.maneuver.location?[s.maneuver.location[1],s.maneuver.location[0]]:null})})});
+
+ var mins=duration(r.duration);
+ var km=dist(r.distance);
+ var eta=new Date(Date.now()+r.duration*1000);
+
+ $('totalTime').textContent=mins;
+ $('totalDistance').textContent=km;
+ $('arrival').textContent=eta.toLocaleTimeString('ja-JP',{
+  hour:'2-digit',minute:'2-digit'
+ });
+
+ steps=[];
+
+ r.legs.forEach(function(leg){
+  leg.steps.forEach(function(s){
+   var info=buildInstruction(s);
+
+   steps.push({
+    distance:s.distance,
+    duration:s.duration,
+    name:s.name||'',
+    ref:s.ref||'',
+    destinations:s.destinations||'',
+    instruction:info.text,
+    icon:info.icon,
+    road:info.road,
+    location:s.maneuver&&s.maneuver.location?
+     [s.maneuver.location[1],s.maneuver.location[0]]:null
+   });
+  });
+ });
+
  renderSteps();
 }
+
 function renderChoices(){
  $('routeResults').innerHTML='';
- routes.forEach(function(r,i){var d=document.createElement('div');d.className='routechoice';d.innerHTML='<span>ルート '+(i+1)+(i===0?' ・おすすめ':'')+'</span><span><b>'+duration(r.duration)+'</b>　'+dist(r.distance)+'</span>';d.onclick=function(){drawRoute(i)};$('routeResults').appendChild(d)});
+
+ routes.forEach(function(r,i){
+  var d=document.createElement('div');
+  d.className='routechoice';
+
+  var left=document.createElement('span');
+  left.textContent='ルート '+(i+1)+(i===0?' ・おすすめ':'');
+
+  var right=document.createElement('span');
+  var bold=document.createElement('b');
+  bold.textContent=duration(r.duration);
+  right.appendChild(bold);
+  right.appendChild(document.createTextNode('　'+dist(r.distance)));
+
+  d.appendChild(left);
+  d.appendChild(right);
+
+  d.onclick=function(){drawRoute(i)};
+
+  $('routeResults').appendChild(d);
+ });
 }
+
 function renderSteps(){
  $('stepsList').innerHTML='';
- steps.forEach(function(s,i){var d=document.createElement('div');d.className='step'+(i===stepIndex?' current':'');d.innerHTML='<div class="sym">'+s.icon+'</div><div><b>'+safe(s.instruction)+'</b><br><span style="color:#7a8189">'+(s.name?safe(s.name)+' ・ ':'')+dist(s.distance)+'</span></div>';$('stepsList').appendChild(d)});
+
+ steps.forEach(function(s,i){
+  var d=document.createElement('div');
+  d.className='step'+(i===stepIndex?' current':'');
+
+  var sym=document.createElement('div');
+  sym.className='sym';
+  sym.textContent=s.icon;
+
+  var body=document.createElement('div');
+  var title=document.createElement('b');
+  title.textContent=s.instruction;
+
+  var detail=document.createElement('div');
+  detail.style.color='#7a8189';
+  detail.textContent=(s.road?s.road+' ・ ':'')+dist(s.distance);
+
+  body.appendChild(title);
+  body.appendChild(document.createElement('br'));
+  body.appendChild(detail);
+
+  d.appendChild(sym);
+  d.appendChild(body);
+
+  $('stepsList').appendChild(d);
+ });
 }
+
+/* ルート検索 */
+
 $('buildRoute').onclick=function(){
- var from=$('origin').value.trim(),to=$('destination').value.trim();if(!from||!to){msg('出発地と目的地を入力してください');return}
+ var from=$('origin').value.trim();
+ var to=$('destination').value.trim();
+
+ avoidTolls=$('avoidTolls').checked;
+
+ if(!from||!to){
+  msg('出発地と目的地を入力してください');
+  return;
+ }
+
  Promise.all([geocode(from),geocode(to)]).then(function(res){
-  if(!res[0].length||!res[1].length)throw Error('出発地または目的地が見つかりません');
-  var a=[+res[0][0].lat,+res[0][0].lon],b=[+res[1][0].lat,+res[1][0].lon];
+  if(!res[0].length||!res[1].length){
+   throw Error('出発地または目的地が見つかりません');
+  }
+
+  var a=[+res[0][0].lat,+res[0][0].lon];
+  var b=[+res[1][0].lat,+res[1][0].lon];
+
   return routeRequest(a,b,false);
  }).catch(function(e){msg(e.message)});
 };
+
+/* 最寄りの案内地点 */
+
 function nearestStep(p){
- var best=Infinity,idx=0;
- for(var i=0;i<steps.length;i++){if(!steps[i].location)continue;var d=map.distance(p,steps[i].location);if(d<best){best=d;idx=i}}
+ var best=Infinity;
+ var idx=stepIndex;
+
+ for(var i=stepIndex;i<steps.length;i++){
+  if(!steps[i].location)continue;
+
+  var d=map.distance(p,steps[i].location);
+
+  if(d<best){
+   best=d;
+   idx=i;
+  }
+ }
+
  return {index:idx,distance:best};
 }
-function updateNavigation(p){
+
+/* 次の案内までの距離 */
+
+function distanceToStep(p,index){
+ if(!steps[index]||!steps[index].location)return Infinity;
+ return map.distance(p,steps[index].location);
+}
+
+/* 進行方向の推定 */
+
+function updateHeading(raw,coords){
+ if(coords&&typeof coords.heading==='number'&&isFinite(coords.heading)){
+  currentHeading=coords.heading;
+  return;
+ }
+
+ if(lastRawPosition){
+  var d=map.distance(lastRawPosition,raw);
+  if(d>4){
+   currentHeading=bearing(lastRawPosition,raw);
+  }
+ }
+
+ lastRawPosition=raw;
+}
+
+/* 自動リルート */
+
+function requestReroute(p){
+ if(rerouting||!routeDestination)return;
+ if(Date.now()-lastReroute<20000)return;
+
+ rerouting=true;
+ lastReroute=Date.now();
+
+ routeRequest(p,routeDestination,true).catch(function(e){
+  rerouting=false;
+  status('再検索に失敗しました。GPSを確認してください');
+  console.warn(e);
+ });
+}
+
+/* ナビゲーション更新 */
+
+function updateNavigation(raw,accuracy,coords){
  if(!navigating||!steps.length)return;
- var near=nearestStep(p);if(near.distance<65&&near.index>stepIndex){stepIndex=near.index;renderSteps();speakStep(stepIndex)}
+
+ updateHeading(raw,coords);
+
+ var nearest=nearestRoutePoint(raw);
+ var corrected=correctPosition(raw,accuracy);
+
+ setUser(corrected,currentHeading);
+
+ /*
+  * GPSの精度が悪い場合は逸脱判定を行わない。
+  */
+ if(accuracy<=45&&nearest.distance>55){
+  offRouteCount++;
+ }else{
+  offRouteCount=Math.max(0,offRouteCount-1);
+ }
+
+ /*
+  * 3回連続でルートから離れていたら再検索。
+  */
+ if(offRouteCount>=3){
+  offRouteCount=0;
+  requestReroute(raw);
+ }
+
+ var near=nearestStep(corrected);
+
+ /*
+  * 次の案内地点を通過したときに案内を進める。
+  */
+ if(near.distance<35&&near.index>stepIndex){
+  stepIndex=near.index;
+  renderSteps();
+  speakStep(stepIndex);
+ }
+
  var s=steps[stepIndex]||steps[steps.length-1];
- $('turnIcon').textContent=s.icon;$('turnText').textContent=s.instruction;$('turnDistance').textContent=(s.name?s.name+' · ':'')+'次の案内まで '+dist(near.distance);
- var remaining=0;for(var i=stepIndex;i<steps.length;i++)remaining+=steps[i].distance;
- $('navRemaining').textContent='残り '+dist(remaining)+' · '+(stepIndex+1)+'/'+steps.length;
- if(near.distance>100&&Date.now()-lastReroute>20000){lastReroute=Date.now();var end=routeCoords[routeCoords.length-1];routeRequest(p,end,true).catch(function(){})}
+
+ var remainingDistance=distanceToStep(corrected,stepIndex);
+
+ $('turnIcon').textContent=s.icon;
+ $('turnText').textContent=s.instruction;
+
+ $('turnDistance').textContent=
+  '次の案内まで '+dist(remainingDistance);
+
+ $('navRoad').textContent=s.road||'';
+
+ var remaining=0;
+
+ for(var i=stepIndex;i<steps.length;i++){
+  remaining+=steps[i].distance;
+ }
+
+ $('navRemaining').textContent=
+  '残り '+dist(remaining)+' · '+(stepIndex+1)+'/'+steps.length;
+
+ /*
+  * 交差点案内を少し手前で行う。
+  * 500m以内で予告、150m以内で再案内。
+  */
+ if(remainingDistance<=500&&remainingDistance>150){
+  speakPreview(stepIndex);
+ }
+
+ if(remainingDistance<=150){
+  speakStep(stepIndex);
+ }
+
+ if(stepIndex>=steps.length-1&&remainingDistance<30){
+  status('目的地に到着しました');
+  speakArrival();
+  stopNavigation();
+ }
 }
+
+/* 予告音声 */
+
+var previewSpoken={};
+
+function speakPreview(i){
+ if(!voiceOn||!window.speechSynthesis)return;
+ if(previewSpoken[i])return;
+
+ previewSpoken[i]=true;
+
+ var s=steps[i];
+ var text='まもなく、'+s.instruction;
+
+ if(s.road)text+='。'+s.road;
+
+ speakText(text);
+}
+
+function speakText(text){
+ if(!voiceOn||!window.speechSynthesis)return;
+
+ var u=new SpeechSynthesisUtterance(text);
+ u.lang='ja-JP';
+ u.rate=1.0;
+ u.pitch=1.0;
+
+ window.speechSynthesis.cancel();
+ window.speechSynthesis.speak(u);
+}
+
 function speakStep(i){
- if(!voiceOn||!window.speechSynthesis||lastSpoken===i)return;lastSpoken=i;
- var s=steps[i];var u=new SpeechSynthesisUtterance(s.instruction+(s.name?'、'+s.name:''));u.lang='ja-JP';u.rate=1.05;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);
+ if(!voiceOn||!window.speechSynthesis||lastSpoken===i)return;
+
+ lastSpoken=i;
+
+ var s=steps[i];
+ var text=s.instruction;
+
+ if(s.road)text+='。'+s.road;
+
+ speakText(text);
 }
+
+function speakArrival(){
+ if(!voiceOn)return;
+ speakText('目的地に到着しました');
+}
+
+/* ナビ開始 */
+
 $('startNav').onclick=function(){
  if(!routes.length)return;
- locate().then(function(p){setUser(p);navigating=true;stepIndex=0;lastSpoken=-1;$('navCard').classList.add('show');$('stepsSheet').classList.remove('show');$('routePanel').classList.remove('show');map.setView(p,17);speakStep(0);
-  if(watchId!==null)navigator.geolocation.clearWatch(watchId);
-  watchId=navigator.geolocation.watchPosition(function(pos){var q=[pos.coords.latitude,pos.coords.longitude];setUser(q);updateNavigation(q);if(navigating)map.panTo(q,{animate:true,duration:.4})},function(){status('GPS信号を取得できません。屋外でお試しください')},{enableHighAccuracy:true,maximumAge:2000,timeout:12000});
+
+ locate().then(function(result){
+  var p=result.point;
+
+  setUser(p,result.heading);
+
+  navigating=true;
+  stepIndex=0;
+  lastSpoken=-1;
+  offRouteCount=0;
+  previewSpoken={};
+
+  $('navCard').classList.add('show');
+  $('stepsSheet').classList.remove('show');
+  $('routePanel').classList.remove('show');
+
+  map.setView(p,17);
+
+  speakStep(0);
+
+  if(watchId!==null){
+   navigator.geolocation.clearWatch(watchId);
+  }
+
+  watchId=navigator.geolocation.watchPosition(
+   function(pos){
+    var raw=[
+     pos.coords.latitude,
+     pos.coords.longitude
+    ];
+
+    var accuracy=pos.coords.accuracy||999;
+
+    updateNavigation(raw,accuracy,pos.coords);
+
+    if(navigating){
+     var snapped=correctPosition(raw,accuracy);
+     map.panTo(snapped,{animate:true,duration:.4});
+    }
+   },
+   function(){
+    status('GPS信号を取得できません。位置情報の設定を確認してください');
+   },
+   {
+    enableHighAccuracy:true,
+    maximumAge:1000,
+    timeout:12000
+   }
+  );
+
  }).catch(function(e){status(e.message)});
 };
-$('voiceToggle').onclick=function(){voiceOn=!voiceOn;$('voiceToggle').textContent=voiceOn?'🔊 音声 ON':'🔇 音声 OFF';if(!voiceOn&&window.speechSynthesis)window.speechSynthesis.cancel()};
-$('stopNav').onclick=function(){navigating=false;if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;if(window.speechSynthesis)window.speechSynthesis.cancel();$('navCard').classList.remove('show');$('stepsSheet').classList.add('show');status('ナビゲーションを終了しました')};
-$('zoomIn').onclick=function(){map.zoomIn()};$('zoomOut').onclick=function(){map.zoomOut()};
+
+/* ナビ終了 */
+
+function stopNavigation(){
+ navigating=false;
+
+ if(watchId!==null){
+  navigator.geolocation.clearWatch(watchId);
+ }
+
+ watchId=null;
+
+ if(window.speechSynthesis){
+  window.speechSynthesis.cancel();
+ }
+
+ $('navCard').classList.remove('show');
+ $('stepsSheet').classList.add('show');
+}
+
+$('stopNav').onclick=function(){
+ stopNavigation();
+ status('ナビゲーションを終了しました');
+};
+
+/* 音声切り替え */
+
+$('voiceToggle').onclick=function(){
+ voiceOn=!voiceOn;
+
+ $('voiceToggle').textContent=
+  voiceOn?'🔊 音声 ON':'🔇 音声 OFF';
+
+ if(!voiceOn&&window.speechSynthesis){
+  window.speechSynthesis.cancel();
+ }
+};
+
+/* 地図操作 */
+
+$('zoomIn').onclick=function(){map.zoomIn()};
+$('zoomOut').onclick=function(){map.zoomOut()};
+
 })();
 </script>
 </body>
