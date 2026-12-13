@@ -807,27 +807,27 @@ function getRoadInfo(s){
 }
 function buildInstruction(s){
  var m=s.maneuver||{},t=m.type||'',mod=m.modifier||'',r=maneuver(m),text=r.text;
- var roadType=getRoadType({name:s.name,ref:s.ref,destinations:s.destinations});
- var category=roadType==='highway'?'高速道路':roadType==='bypass'?'バイパス':'一般道';
- var dir=directionPhrase(mod);
+var roadType=getRoadType({name:s.name,ref:s.ref,destinations:s.destinations});
+var category=roadType==='highway'?'高速道路':roadType==='bypass'?'バイパス':'一般道';
+var dir=directionPhrase(mod);
 
- if(t==='on ramp'){
+if(t==='on ramp'){
  text=(dir?dir+'、':'')+'高速道路に入ります';
 }else if(t==='off ramp'){
  text=(dir?dir+'、':'')+'高速道路を降ります';
+}else if(t==='fork'){
+ text=(dir?dir+'の':'')+'分岐です';
+ if(s.destinations)text+='。'+s.destinations+'方面へ進みます';
+ else if(s.name)text+='。'+s.name+'方面へ進みます';
+}else if(t==='merge'){
+ text=(dir?dir+'から':'')+'合流します';
+}else if(t==='end of road'){
+ text='突き当たりを'+r.text;
+}else if(t==='arrive'){
+ text='目的地に到着します';
+}else if(t==='roundabout'||t==='rotary'){
+ text=m.exit?'ロータリーを'+m.exit+'番目の出口から出ます':'ロータリーを進みます';
 }
- }else if(t==='fork'){
-  text=(dir?dir+'の':'')+'分岐です';
-  if(s.destinations)text+='。'+s.destinations+'方面へ進みます';
-  else if(s.name)text+='。'+s.name+'方面へ進みます';
- }else if(t==='merge'){
-  text=(dir?dir+'から':'')+'合流します';
- }else if(t==='end of road'){
-  text='突き当たりを'+r.text;
- }else if(t==='arrive'){
-  text='目的地に到着します';
- }else if(t==='roundabout'||t==='rotary'){
-  text=m.exit?'ロータリーを'+m.exit+'番目の出口から出ます':'ロータリーを進みます';
  }else if(t==='notification'){
   text='この先、道路状況に注意してください';
  }
