@@ -828,9 +828,7 @@ if(t==='on ramp'){
 }else if(t==='roundabout'||t==='rotary'){
  text=m.exit?'ロータリーを'+m.exit+'番目の出口から出ます':'ロータリーを進みます';
 }
- }else if(t==='notification'){
-  text='この先、道路状況に注意してください';
- }
+
 
  if(s.destinations&&text.indexOf('方面')<0&&t!=='fork'){
   text+='。'+s.destinations+'方面';
