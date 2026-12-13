@@ -762,6 +762,7 @@ function buildInstruction(s){
  var roadType=getRoadType({name:s.name,ref:s.ref,destinations:s.destinations});
  var category=roadType==='highway'?'高速道路':roadType==='bypass'?'バイパス':'一般道';
  var dir=directionPhrase(mod);
+
  if(t==='on ramp'){
   text=(dir?dir+'、':'')+(roadType==='highway'?'高速道路':roadType==='bypass'?'バイパス':'道路')+'に入ります';
  }else if(t==='off ramp'){
@@ -769,7 +770,7 @@ function buildInstruction(s){
  }else if(t==='fork'){
   text=(dir?dir+'の':'')+'分岐です';
   if(s.destinations)text+='。'+s.destinations+'方面へ進みます';
-  else if(s.name)text+='。'+s.name'方面へ進みます';
+  else if(s.name)text+='。'+s.name+'方面へ進みます';
  }else if(t==='merge'){
   text=(dir?dir+'から':'')+'合流します';
  }else if(t==='end of road'){
@@ -777,23 +778,61 @@ function buildInstruction(s){
  }else if(t==='arrive'){
   text='目的地に到着します';
  }else if(t==='roundabout'||t==='rotary'){
-  text=s.exits?'ロータリーを'+s.exits+'番目の出口から出ます':'ロータリーを進みます';
+  text=m.exit?'ロータリーを'+m.exit+'番目の出口から出ます':'ロータリーを進みます';
  }else if(t==='notification'){
   text='この先、道路状況に注意してください';
  }
- if(s.destinations&&text.indexOf('方面')<0&&t!=='fork')text+='。'+s.destinations+'方面';
+
+ if(s.destinations&&text.indexOf('方面')<0&&t!=='fork'){
+  text+='。'+s.destinations+'方面';
+ }
+
  var road=getRoadInfo(s);
- return{text:text,icon:r.icon,road:road,roadType:roadType,roadLabel:s.name||s.ref||category};
+
+ return{
+  text:text,
+  icon:r.icon,
+  road:road,
+  roadType:roadType,
+  roadLabel:s.name||s.ref||category
+ };
 }
-function getFirstActionStep(){for(var i=0;i<steps.length;i++)if(steps[i].type!=='depart'&&steps[i].type!=='arrive')return i;return Math.max(0,steps.length-1)}
+
+function getFirstActionStep(){
+ for(var i=0;i<steps.length;i++){
+  if(steps[i].type!=='depart'&&steps[i].type!=='arrive')return i;
+ }
+ return Math.max(0,steps.length-1);
+}
+
 function renderChoices(){
  $('routeResults').innerHTML='';
+
  routes.forEach(function(r,i){
-  var d=document.createElement('div');d.className='routechoice';
-  var l=document.createElement('span');l.textContent='ルート '+(i+1)+(i===0?' ・おすすめ':'');
-  var right=document.createElement('span'),b=document.createElement('b');b.textContent=duration(r.duration);
-  right.appendChild(b);right.appendChild(document.createTextNode('　'+dist(r.distance)));
-  d.appendChild(l);d.appendChild(right);d.onclick=function(){if(navigating){status('ナビ中はルート候補を変更できません');return}drawRoute(i,false)};
+  var d=document.createElement('div');
+  d.className='routechoice';
+
+  var l=document.createElement('span');
+  l.textContent='ルート '+(i+1)+(i===0?' ・おすすめ':'');
+
+  var right=document.createElement('span');
+  var b=document.createElement('b');
+  b.textContent=duration(r.duration);
+
+  right.appendChild(b);
+  right.appendChild(document.createTextNode('　'+dist(r.distance)));
+
+  d.appendChild(l);
+  d.appendChild(right);
+
+  d.onclick=function(){
+   if(navigating){
+    status('ナビ中はルート候補を変更できません');
+    return;
+   }
+   drawRoute(i,false);
+  };
+
   $('routeResults').appendChild(d);
  });
 }
