@@ -89,11 +89,27 @@ input{font:inherit}
 .navtopcard.road-highway{background:#16834a}
 .navtopcard.preview{background:#737b86!important}
 .navhint{font-size:9px;opacity:.72;margin-top:5px;text-align:center}
-.navtopcard.long-road-guidance .navtoprow{grid-template-columns:minmax(115px,145px) minmax(0,1fr);min-height:78px}
-.navtopcard.long-road-guidance .turnicon{display:none}
-.navtopcard.long-road-guidance .turnleft{min-height:58px;padding:8px 5px;border-right:1px solid #ffffff55}
-.navtopcard.long-road-guidance .turnleft .navdistance{font-size:19px;font-weight:800;line-height:1.3;white-space:normal;text-align:center;margin:0}
-.navtopcard.long-road-guidance .navinstruction{font-size:19px;font-weight:800}
+.navtopcard.long-road-guidance .navtoprow{
+ display:block;
+ min-height:0;
+}
+
+.navtopcard.long-road-guidance .turnleft{
+ display:none;
+}
+
+.navtopcard.long-road-guidance .navinstruction{
+ white-space:pre-line;
+ font-size:20px;
+ font-weight:800;
+ line-height:1.55;
+}
+
+@media(max-width:600px){
+ .navtopcard.long-road-guidance .navinstruction{
+  font-size:17px;
+ }
+}
 .navbottom{position:absolute;z-index:960;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -4px 22px #0002;padding:15px 17px 22px;display:none}
 .navbottom.show{display:block}
 .navbottom-handle{width:38px;height:4px;border-radius:5px;background:#d7dbe0;margin:-5px auto 14px}
@@ -698,11 +714,43 @@ function addRouteDirectionArrows(){
 }
 function addRouteArrows(){
  clearRouteArrows();
- addRouteDirectionArrows();
+
+ if(!steps||steps.length===0)return;
+
  steps.forEach(function(s){
-  if(!s.location||s.type==='depart'||s.type==='arrive')return;
-  var icon=L.divIcon({className:'route-turn-arrow',html:'<div>'+s.icon+'</div>',iconSize:[27,27],iconAnchor:[13.5,13.5]});
-  routeArrowLayers.push(L.marker(s.location,{icon:icon,interactive:false,zIndexOffset:400}).addTo(map));
+  var type=s.type;
+
+  // 進路変更が必要な案内だけ表示
+  var important=[
+   'turn',
+   'fork',
+   'merge',
+   'on ramp',
+   'off ramp',
+   'roundabout',
+   'rotary',
+   'end of road',
+   'continue'
+  ];
+
+  if(important.indexOf(type)<0)return;
+
+  if(!s.location||!isFinite(s.location[0])||!isFinite(s.location[1]))return;
+
+  var icon=s.icon||'➤';
+
+  var marker=L.marker(s.location,{
+   icon:L.divIcon({
+    className:'route-direction-arrow',
+    html:'<div>'+icon+'</div>',
+    iconSize:[30,30],
+    iconAnchor:[15,15]
+   }),
+   interactive:false,
+   zIndexOffset:500
+  }).addTo(map);
+
+  routeArrowLayers.push(marker);
  });
 }
 function drawRoute(index,preserve){
@@ -764,9 +812,10 @@ function buildInstruction(s){
  var dir=directionPhrase(mod);
 
  if(t==='on ramp'){
-  text=(dir?dir+'、':'')+(roadType==='highway'?'高速道路':roadType==='bypass'?'バイパス':'道路')+'に入ります';
- }else if(t==='off ramp'){
-  text=(dir?dir+'、':'')+(roadType==='highway'?'高速道路':roadType==='bypass'?'バイパス':'道路')+'から降ります';
+ text=(dir?dir+'、':'')+'高速道路に入ります';
+}else if(t==='off ramp'){
+ text=(dir?dir+'、':'')+'高速道路を降ります';
+}
  }else if(t==='fork'){
   text=(dir?dir+'の':'')+'分岐です';
   if(s.destinations)text+='。'+s.destinations+'方面へ進みます';
@@ -912,21 +961,29 @@ function renderTopInstruction(index,preview){
  var d=currentPos?distanceToStep(currentPos,index):s.distance;
  var highway=isHighwayType(s.roadType);
  /* 高速・有料・無料高速は道路名がなくても5km案内を有効にする */
- var longRoad=d>=5000&&(highway||!!(s.roadName&&s.roadName.trim()));
- var label=getRoadLabel(s);
- $('navTopCard').classList.toggle('long-road-guidance',longRoad);
- $('navTopCard').classList.remove('road-general','road-bypass','road-highway');
- $('navTopCard').classList.add('road-'+(s.roadType||'general'));
+ var longRoad=!!(s.roadName&&s.roadName.trim()&&d>=5000);
+
+$('navTopCard').classList.toggle('long-road-guidance',longRoad);
+
+if(longRoad){
+ $('turnIcon').textContent='';
+ $('turnDistance').textContent='';
+
+ $('turnText').textContent=
+  'そのまま'+s.roadName+'を進む\n'+
+  longRoadDistance(d)+'、'+s.icon;
+
+ $('navRoad').textContent=preview?'次の案内':'現在の案内';
+
+}else{
  $('turnIcon').textContent=s.icon;
- if(longRoad){
-  $('turnDistance').textContent=longRoadDistance(d);
-  $('turnText').textContent='そのまま'+label+'を進む';
-  $('navRoad').textContent=preview?'次の案内':getRoadCategoryText(s.roadType)+'を走行中';
- }else{
-  $('turnDistance').textContent=dist(d);
-  $('turnText').textContent=s.instruction;
-  $('navRoad').textContent=(s.road?s.road+' · ':'')+(preview?'次の案内':'現在の案内');
- }
+ $('turnDistance').textContent=dist(d);
+ $('turnText').textContent=s.instruction;
+
+ $('navRoad').textContent=
+  (s.road?s.road+' · ':'')+
+  (preview?'次の案内':'現在の案内');
+}
  $('navTopCard').classList.toggle('preview',!!preview);
  $('navStepCount').textContent=preview?'次の案内 · '+(index+1)+' / '+steps.length:'案内 '+Math.min(stepIndex+1,steps.length)+' / '+steps.length;
  $('navHint').textContent=preview?'次の案内をプレビュー中 · スワイプで戻る':'左右にスワイプして次の案内を確認';
