@@ -323,15 +323,12 @@ function moveCoordinate(p,meters,heading){
  return [p[0]+north/111320,p[1]+east/scale];
 }
 
-/* 道路種別の判定
-   OSRMの通常のroute-stepにはOSM highway属性が必ず含まれるわけではないため、
-   name/ref/destinationsと案内情報から判定する。 */
+/* 道路種別の判定 */
 function getRoadType(s){
- var raw=[s.name,s.ref,s.destinations,s.road,s.instruction].join(' ').toLowerCase();
- if(/高速道路|高速|自動車道|expressway|motorway|freeway|free.?way|highway|urban.?express/i.test(raw))return 'highway';
- if(/有料道路|有料|toll|料金所/i.test(raw))return 'highway';
+ var raw=[s.name,s.ref,s.destinations,s.road,s.instruction,s.classes].join(' ').toLowerCase();
  if(/バイパス|bypass|\bbp\b/i.test(raw))return 'bypass';
- if(/\be\d{1,3}\b/i.test(raw)||/\b[a-z]\d{1,3}\b/i.test(raw))return 'highway';
+ if(/高速道路|高速|自動車道|expressway|motorway|freeway|free.?way|highway|urban.?express|有料道路|有料|toll|料金所/i.test(raw))return 'highway';
+ if(/\be\d{1,3}[a-z]?\b/i.test(raw))return 'highway';
  return 'general';
 }
 function isHighwayType(t){return t==='highway'||t==='bypass'}
@@ -592,6 +589,7 @@ function updateTunnelPosition(){
 }
 function leaveTunnelMode(p,accuracy,coords){
  tunnelMode=false;if(tunnelTimer!==null){clearInterval(tunnelTimer);tunnelTimer=null}
+
  currentPos=p.slice();lastGpsFixTime=Date.now();lastGpsPosition=p.slice();lastGpsAccuracy=accuracy;
  if(coords&&typeof coords.speed==='number'&&isFinite(coords.speed)&&coords.speed>=0)lastGpsSpeed=coords.speed;
  updateHeading(p,coords);setUser(p,currentHeading);status('GPSが復帰しました。現在地を再同期しました');
@@ -721,35 +719,21 @@ function addRouteArrows(){
   var type=s.type;
 
   // 進路変更が必要な案内だけ表示
-  var important=[
-   'turn',
-   'fork',
-   'merge',
-   'on ramp',
-   'off ramp',
-   'roundabout',
-   'rotary',
-   'end of road',
-   'continue'
-  ];
-
+  var important=['turn','fork','merge','on ramp','off ramp','roundabout','rotary','end of road'];
   if(important.indexOf(type)<0)return;
-
+  if(type==='turn'&&s.modifier==='straight')return;
   if(!s.location||!isFinite(s.location[0])||!isFinite(s.location[1]))return;
-
+  var near=nearestRoutePoint(s.location);
+  if(!near||!near.point||near.distance>120)return;
+  for(var j=0;j<routeArrowLayers.length;j++){
+   var old=routeArrowLayers[j].getLatLng();
+   if(map.distance([old.lat,old.lng],near.point)<45)return;
+  }
   var icon=s.icon||'➤';
-
-  var marker=L.marker(s.location,{
-   icon:L.divIcon({
-    className:'route-direction-arrow',
-    html:'<div>'+icon+'</div>',
-    iconSize:[30,30],
-    iconAnchor:[15,15]
-   }),
-   interactive:false,
-   zIndexOffset:500
+  var marker=L.marker(near.point,{
+   icon:L.divIcon({className:'route-direction-arrow',html:'<div>'+icon+'</div>',iconSize:[30,30],iconAnchor:[15,15]}),
+   interactive:false,zIndexOffset:500
   }).addTo(map);
-
   routeArrowLayers.push(marker);
  });
 }
@@ -773,12 +757,15 @@ function drawRoute(index,preserve){
    destinations:s.destinations||'',exits:s.exits||'',type:s.maneuver&&s.maneuver.type||'',
    modifier:s.maneuver&&s.maneuver.modifier||'',instruction:info.text,icon:info.icon,road:info.road,
    location:s.maneuver&&s.maneuver.location?[s.maneuver.location[1],s.maneuver.location[0]]:null,
-   mode:s.mode||'',drivingSide:s.driving_side||''
+   mode:s.mode||'',drivingSide:s.driving_side||'',
+   classes:(s.intersections||[]).map(function(x){return (x.classes||[]).join(' ')}).join(' '),
+   intersections:s.intersections||[]
   };
   item.roadType=getRoadType(item);
   item.roadLabel=getRoadLabel(item);
   steps.push(item);
  })});
+ normalizeRampInstructions();
  stepIndex=getFirstActionStep();renderSteps();addRouteArrows();
 }
 
@@ -845,6 +832,26 @@ if(t==='on ramp'){
  };
 }
 
+function normalizeRampInstructions(){
+ for(var i=0;i<steps.length;i++){
+  var s=steps[i];
+  if(s.type!=='on ramp'&&s.type!=='off ramp')continue;
+  var before='general',after='general';
+  for(var p=i-1;p>=0;p--){if(steps[p].roadType!=='general'){before=steps[p].roadType;break}}
+  for(var n=i+1;n<steps.length;n++){if(steps[n].roadType!=='general'){after=steps[n].roadType;break}}
+  var dir=directionPhrase(s.modifier||'');
+  if(s.type==='on ramp'){
+   var target=after==='bypass'?'バイパス':'高速道路';
+   s.instruction=(dir?dir+'、':'')+target+'に入ります';
+   s.roadType=after==='general'?'highway':after;
+  }else{
+   var source=before==='bypass'?'バイパス':'高速道路';
+   s.instruction=(dir?dir+'、':'')+source+'を降ります';
+   s.roadType=before==='general'?'general':before;
+  }
+  s.roadLabel=getRoadLabel(s);
+ }
+}
 function getFirstActionStep(){
  for(var i=0;i<steps.length;i++){
   if(steps[i].type!=='depart'&&steps[i].type!=='arrive')return i;
@@ -959,16 +966,19 @@ function renderTopInstruction(index,preview){
  var d=currentPos?distanceToStep(currentPos,index):s.distance;
  var highway=isHighwayType(s.roadType);
  /* 高速・有料・無料高速は道路名がなくても5km案内を有効にする */
- var longRoad=!!(s.roadName&&s.roadName.trim()&&d>=5000);
-
-$('navTopCard').classList.toggle('long-road-guidance',longRoad);
+ var longRoad=!!(d>=5000&&(highway||(s.roadName&&s.roadName.trim())));
+ $('navTopCard').classList.toggle('road-general',s.roadType==='general');
+ $('navTopCard').classList.toggle('road-bypass',s.roadType==='bypass');
+ $('navTopCard').classList.toggle('road-highway',s.roadType==='highway');
+ $('navTopCard').classList.toggle('long-road-guidance',longRoad);
 
 if(longRoad){
  $('turnIcon').textContent='';
  $('turnDistance').textContent='';
 
+ var roadTitle=(s.roadName&&s.roadName.trim())?s.roadName.trim():getRoadLabel(s);
  $('turnText').textContent=
-  'そのまま'+s.roadName+'を進む\n'+
+  'そのまま'+roadTitle+'を進む\n'+
   longRoadDistance(d)+'、'+s.icon;
 
  $('navRoad').textContent=preview?'次の案内':'現在の案内';
