@@ -1,4 +1,4 @@
-<!doctype html>
+\<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -2001,6 +2001,49 @@ setInterval(function(){$('hwIBtn').style.display=navigating?'none':'';if(navigat
 applyLanguageAndUnits();
 if(!testDrive)startGPSWatch();
 followFrame=requestAnimationFrame(followLoop);
+})();
+</script>
+<style id="fixNavTopCardPortrait">
+@media (orientation: portrait), (max-width: 600px) {
+  #navTopCard {
+    top: 8px !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: translateX(-50%) !important;
+    width: calc(100% - 16px) !important;
+    max-width: 500px !important;
+    margin: 0 !important;
+  }
+}
+</style>
+<script>
+(function(){
+  function fixNavTopCardPosition(){
+    var card = document.getElementById('navTopCard');
+    if(!card) return;
+    var isPortrait = window.innerHeight >= window.innerWidth || window.innerWidth <= 600;
+    if(isPortrait){
+      card.style.setProperty('top', '8px', 'important');
+      card.style.setProperty('left', '50%', 'important');
+      card.style.setProperty('right', 'auto', 'important');
+      card.style.setProperty('bottom', 'auto', 'important');
+      card.style.setProperty('transform', 'translateX(-50%)', 'important');
+      card.style.setProperty('width', 'calc(100% - 16px)', 'important');
+      card.style.setProperty('max-width', '500px', 'important');
+      card.style.setProperty('margin', '0', 'important');
+    } else {
+      ['top','left','right','bottom','transform','width','max-width','margin'].forEach(function(p){
+        card.style.removeProperty(p);
+      });
+    }
+  }
+  window.addEventListener('resize', fixNavTopCardPosition);
+  window.addEventListener('orientationchange', function(){
+    setTimeout(fixNavTopCardPosition, 150);
+  });
+  setInterval(fixNavTopCardPosition, 500);
+  fixNavTopCardPosition();
 })();
 </script>
 </body>
