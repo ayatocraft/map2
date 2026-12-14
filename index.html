@@ -761,7 +761,7 @@ function getFollowTarget(){
  var size=map.getSize(),center=size.divideBy(2);
  var isLandscape=window.innerWidth>window.innerHeight&&navigating;
  
- if(mapOrientation==='heading')center=center.add(L.point(0,size.y*.27));
+ if(mapOrientation==='heading')center=center.add(L.point(0,size.y*.15));
  return center;
 }
 function followCurrentPosition(p,animate){
