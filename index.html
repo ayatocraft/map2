@@ -1913,7 +1913,7 @@ setTimeout(function(){$('splash').style.opacity=0;setTimeout(function(){$('splas
 document.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){b.parentNode.style.display='none'}});
 document.querySelector('.fabstack').insertAdjacentHTML('afterbegin','<button class="fab" id="menuBtn">☰</button>');
 $('menuBtn').onclick=function(){$('menu').style.display='flex';drawFavs()};
-$('avBtn').onclick=function(){if(!$('av').querySelector('iframe'))$('av').insertAdjacentHTML('beforeend','<iframe allow="autoplay; fullscreen" src="https://ayatocraft.github.io/player"></iframe>');$('av').style.display='flex'};
+$('avBtn').onclick=function(){if(!$('av').querySelector('iframe'))$('av').insertAdjacentHTML('beforeend','<iframe allow="autoplay; fullscreen" src="https://ayatocraft.github.io/resonate"></iframe>');$('av').style.display='flex'};
 $('tollChk').onchange=function(){tollOn=this.checked};
 var favs=[];try{favs=JSON.parse(localStorage.getItem('favs'))||[]}catch(e){}
 function saveFavs(){try{localStorage.setItem('favs',JSON.stringify(favs))}catch(e){}}
